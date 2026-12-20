@@ -131,18 +131,17 @@ function securityPaperSvg(){
   const innerStar=Array.from({length:16},(_,i)=>`<path d="M0 -44L6 0L0 44L-6 0Z" transform="rotate(${i*22.5})"/>`).join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1119" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
   <defs>
-    <radialGradient id="${pid("tint")}" cx="50%" cy="38%" r="78%"><stop offset="0%" stop-color="#0d7c79" stop-opacity=".012"/><stop offset="62%" stop-color="#0d7c79" stop-opacity=".035"/><stop offset="100%" stop-color="#16385a" stop-opacity=".075"/></radialGradient>
-    <pattern id="${pid("waves")}" width="120" height="84" patternUnits="userSpaceOnUse"><g fill="none" stroke="#0b686d" stroke-width=".42" stroke-opacity=".15" stroke-linecap="round">${waves.join("")}</g></pattern>
-    <pattern id="${pid("cross")}" width="120" height="84" patternUnits="userSpaceOnUse" patternTransform="rotate(11)"><g fill="none" stroke="#0a5f78" stroke-width=".4" stroke-opacity=".1" stroke-linecap="round">${crossWaves.join("")}</g></pattern>
+    <pattern id="${pid("waves")}" width="120" height="84" patternUnits="userSpaceOnUse"><g fill="none" stroke="#5c7384" stroke-width=".4" stroke-opacity=".1" stroke-linecap="round">${waves.join("")}</g></pattern>
+    <pattern id="${pid("cross")}" width="120" height="84" patternUnits="userSpaceOnUse" patternTransform="rotate(11)"><g fill="none" stroke="#607787" stroke-width=".38" stroke-opacity=".07" stroke-linecap="round">${crossWaves.join("")}</g></pattern>
     <pattern id="${pid("rosette")}" width="176" height="176" patternUnits="userSpaceOnUse">
-      <g transform="translate(88 88)" fill="none" stroke="#0b616b" stroke-width=".5" stroke-opacity=".14">
+      <g transform="translate(88 88)" fill="none" stroke="#5b7283" stroke-width=".46" stroke-opacity=".1">
         <circle r="80"/><circle r="77" stroke-dasharray="1.2 2.6"/><circle r="70"/><circle r="52"/><circle r="30" stroke-dasharray="2 2.2"/><circle r="13"/><circle r="5.5"/>
         ${petals}${innerPetals}${petalTicks}
         <path d="M-88 0H88M0 -88V88" stroke-dasharray="1.4 3"/>
       </g>
     </pattern>
     <pattern id="${pid("globe")}" width="286" height="286" patternUnits="userSpaceOnUse">
-      <g transform="translate(143 143)" fill="none" stroke="#123a5e" stroke-width=".5" stroke-opacity=".14">
+      <g transform="translate(143 143)" fill="none" stroke="#557085" stroke-width=".46" stroke-opacity=".1">
         <circle r="104"/><circle r="99" stroke-dasharray="1.4 3"/><circle r="72"/>
         ${latitudes}${meridians}${globeTicks}${innerStar}
         <path d="M-114 0H114M0 -114V114" stroke-dasharray="1.2 3.2"/>
@@ -150,7 +149,6 @@ function securityPaperSvg(){
     </pattern>
   </defs>
   <rect width="794" height="1119" fill="#ffffff"/>
-  <rect width="794" height="1119" fill="${link("tint")}"/>
   <rect x="-120" y="-100" width="1400" height="1600" fill="${link("globe")}" transform="translate(46 18)"/>
   <rect x="-120" y="-100" width="1400" height="1600" fill="${link("rosette")}" transform="translate(24 22)"/>
   <rect x="-120" y="-100" width="1400" height="1600" fill="${link("waves")}"/>
@@ -510,7 +508,7 @@ function downloadVerificationSummary(record){
   .stamp.tone-invalid{color:#ffb4ad;background:rgba(161,43,43,.24)}
   .subject{display:grid;grid-template-columns:38mm minmax(0,1fr);gap:8mm;margin-top:10px;align-items:start}
   .photo-col{display:flex;flex-direction:column;align-items:center;gap:4px}
-  .photo{width:36mm;height:44mm;border:2px solid #fff;border-radius:2mm;overflow:hidden;background:#eef2f7;display:grid;place-items:center;box-shadow:0 0 0 1px #b3c4d1,0 0 0 2.6mm #fff,0 0 0 3.2mm rgba(11,95,104,.32)}
+  .photo{width:36mm;height:44mm;border:2px solid #fff;border-radius:2mm;overflow:hidden;background:#f2f4f4;display:grid;place-items:center;box-shadow:0 0 0 1px #b3c4d1,0 0 0 2.6mm #fff,0 0 0 3.2mm rgba(11,95,104,.32)}
   .photo-img{width:100%;height:100%;object-fit:cover;display:block}
   .photo-fallback{font-size:30px;font-weight:900;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#15324e,#0b1728)}
   .photo-caption{font-size:7.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0d7c79;text-align:center}
@@ -518,7 +516,7 @@ function downloadVerificationSummary(record){
   .subject-main h2{margin:2px 0 2px;font-size:23px;font-weight:900;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
   .doctype{margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0d7c79}
   .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 9px}
-  .pf-row{display:grid;grid-template-columns:27mm minmax(0,1fr);align-items:baseline;gap:7px;padding:4px 7px;border:1px solid rgba(11,95,104,.2);border-left:2px solid rgba(13,124,121,.55);border-radius:4px;background:rgba(255,255,255,.88);min-width:0;box-shadow:0 1px 0 rgba(11,23,40,.03)}
+  .pf-row{display:grid;grid-template-columns:27mm minmax(0,1fr);align-items:baseline;gap:7px;padding:4px 7px;border:1px solid rgba(11,95,104,.2);border-left:2px solid rgba(13,124,121,.55);border-radius:4px;background:rgba(255,255,255,.9);min-width:0;box-shadow:0 1px 0 rgba(11,23,40,.03)}
   .pf-row.pf-wide{grid-column:1/-1}
   .pf-row>span{font-size:7px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#73839a;line-height:1.3}
   .pf-row>strong{font-size:10.5px;font-weight:800;color:#1b2c44;overflow-wrap:break-word;word-break:normal;line-height:1.3;font-variant-numeric:tabular-nums}
@@ -539,7 +537,7 @@ function downloadVerificationSummary(record){
   .qr img{width:34mm;height:34mm;object-fit:contain;background:#fff;border:1px solid #dbe3eb;border-radius:4px;padding:3px;display:block;margin:0 auto}
   .qr strong{display:block;font-size:8.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-top:4px}
   .qr span{display:block;font-size:7.5px;color:#075c5a;overflow-wrap:anywhere;line-height:1.4;margin-top:2px;max-width:34mm}
-  .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:14px;padding:8px 10px 0;border-top:3px double #d3dfe7;background:rgba(249,252,252,.88)}
+  .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:14px;padding:8px 10px 0;border-top:3px double #d3dfe7;background:rgba(253,253,252,.9)}
   .signature{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .signature-caption{display:block;font-size:7.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73839a;margin-bottom:1mm}
   .signature svg{width:52mm;height:16mm;color:#14304a;display:block}
@@ -555,7 +553,7 @@ function downloadVerificationSummary(record){
   .notice p{margin:0}
   .notice strong{color:#33465c}
   .strip{margin-top:8px;padding:6px 10px;border:1px solid #dbe3eb;background:#f8fafc;text-align:center;font-size:8px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#47596e}
-  .mrz{margin-top:8px;padding:6px 8px;border:1px solid rgba(11,95,104,.28);border-left:3px solid #0c5f6b;background:rgba(244,249,249,.92);border-radius:4px;font-family:"Courier New",Courier,monospace;font-size:7.5px;line-height:1.5;letter-spacing:.03em;color:#243b53;overflow-wrap:anywhere;font-weight:700;box-shadow:inset 0 0 0 1px #fff}
+  .mrz{margin-top:8px;padding:6px 8px;border:1px solid rgba(11,95,104,.28);border-left:3px solid #0c5f6b;background:rgba(252,252,251,.94);border-radius:4px;font-family:"Courier New",Courier,monospace;font-size:7.5px;line-height:1.5;letter-spacing:.03em;color:#243b53;overflow-wrap:anywhere;font-weight:700;box-shadow:inset 0 0 0 1px #fff}
   .card-paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:185mm;padding:8mm 9mm 7mm;border:1px solid #c8d4df;border-radius:3mm;box-shadow:0 18px 50px rgba(11,23,40,.14)}
   .view-card .doc-frame{inset:4mm;border-width:1px}
   .view-card .doc-frame:before{inset:2px}

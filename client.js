@@ -6,7 +6,7 @@ const els = Object.fromEntries([
   "previewAvatar","previewPhoto","previewName","previewRole","previewId","previewStatus","previewCountry","previewExpiry",
   "previewRef","previewVerifiedDate","previewDob","previewSex","previewIssue","previewAuthority","previewSeal","previewStamp","previewMark",
   "barcodePreview","shareQr","shareLink","loginForm","adminPassword","loginBtn","logoutBtn","authNote","adminForm",
-  "fullName","idNumber","documentType","documentNumberLabel","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address","verificationNotes","photoUrl","photoFile","photoFormPreview",
+  "fullName","idNumber","documentType","documentNumberLabel","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address","verificationNotes","photoUrl","photoFile","photoFormPreview","signatureFile","signatureUrl","signatureFormPreview","clearSignature","previewSignatureImg","previewSignatureLine","resultSignatureImg","resultSignatureLine",
   "clearForm","recordsTable","recordCount","tableEmpty","scanInput","clearInput","lookupBtn","cameraBtn","cameraNote",
   "resultBody","emptyState","resultAvatar","resultPhoto","resultName","resultDocument","resultStatus","resultBarcode",
   "resultId","resultCountry","resultNationality","resultSex","resultDob","resultPlaceOfBirth","resultIssueDate","resultExpiry","resultIssuingAuthority","resultAddress","resultOutcome","resultCheckedId","verificationBanner","verificationIcon","verificationTitle","verificationMessage","emptyTitle","emptyMessage","emptyStamp","resultMark","resultVerifiedRef","resultVerifiedDate","resultQr","resultVerifyLink","resultStamp","resultSeal","startCameraBtn","stopCameraBtn","cameraFeed",
@@ -48,12 +48,19 @@ function normalizeId(value){
 const DOCUMENT_NUMBER_ERROR="Enter the document number as printed: two letters and six digits (e.g. FD022044) or a record number (e.g. 19911031-01084).";
 function isValidDocumentNumber(id){ return /^\d{8}-\d{5}$/.test(String(id||"")) || /^[A-Z]{2}\d{6}$/.test(String(id||"")); }
 function formatDate(value){ const d = parseRecordDate(value); return d ? dateFormatter.format(d) : String(value || ""); }
-function verificationReference(id){ return `SBD-VR-${normalizeId(id)}`; }
+function verificationReference(id){ return `VR-${normalizeId(id)}`; }
+// Signatures are stored with the record as small PNG/JPEG data URLs.
+function validSignature(value){ const text=String(value||"").trim(); return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(text) ? text : ""; }
+function renderSignature(img, line, value){
+  const src=validSignature(value);
+  if(img){ if(src){ img.src=src; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); } }
+  if(line) line.classList.toggle("hidden", Boolean(src));
+}
 function escapeHtml(value){ return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-// SBD Solutions Verification Service identity mark: a shield with the SBD monogram.
+// Pass ID Checker emblem: a neutral hexagon with a check mark.
 function brandMarkSvg(size=40){
-  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" aria-hidden="true"><path d="M24 3.5 40.5 9v14c0 10-6.4 18-16.5 21.5C13.9 41 7.5 33 7.5 23V9L24 3.5Z" fill="currentColor"/><path d="M24 8.4 35.6 12.2V23c0 7.6-4.6 13.6-11.6 16.7C17 36.6 12.4 30.6 12.4 23V12.2L24 8.4Z" fill="none" stroke="#ffffff" stroke-width="1.3" opacity=".8"/><text x="24" y="27.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="9.5" font-weight="900" fill="#ffffff">SBD</text></svg>`;
+  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" aria-hidden="true"><path d="M24 4 41 14v20L24 44 7 34V14L24 4Z" fill="currentColor"/><path d="M24 10.5 35.5 17.4V30.6L24 37.5 12.5 30.6V17.4L24 10.5Z" fill="none" stroke="#ffffff" stroke-width="1.4" opacity=".8"/><path d="m17 24.5 5 5 9.5-10" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 // Circular verification seal. The wording follows the actual outcome, so an
@@ -62,8 +69,8 @@ let sealSequence = 0;
 function sealSvg(tone, size=104){
   const word = tone === "valid" ? "VERIFIED" : tone === "expired" ? "EXPIRED" : "NOT VALID";
   const color = tone === "valid" ? "#0d7c79" : tone === "expired" ? "#9a5c00" : "#a12b2b";
-  const arc = `sbdSealArc${++sealSequence}`;
-  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" fill="none" aria-hidden="true"><defs><path id="${arc}" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="57" stroke="${color}" stroke-width="3"/><circle cx="60" cy="60" r="50" stroke="${color}" stroke-width="1"/><circle cx="60" cy="60" r="31" stroke="${color}" stroke-width="1" stroke-dasharray="2.5 3"/><text font-family="Inter,Arial,sans-serif" font-size="8.2" font-weight="800" letter-spacing="1.1" fill="${color}"><textPath href="#${arc}" startOffset="50%" text-anchor="middle">SBD SOLUTIONS · VERIFICATION SERVICE ·</textPath></text><text x="60" y="58" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="900" fill="${color}">${word}</text><text x="60" y="71" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="6.5" font-weight="800" letter-spacing="1.4" fill="${color}">SBD RECORD</text></svg>`;
+  const arc = `picSealArc${++sealSequence}`;
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" fill="none" aria-hidden="true"><defs><path id="${arc}" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="57" stroke="${color}" stroke-width="3"/><circle cx="60" cy="60" r="50" stroke="${color}" stroke-width="1"/><circle cx="60" cy="60" r="31" stroke="${color}" stroke-width="1" stroke-dasharray="2.5 3"/><text font-family="Inter,Arial,sans-serif" font-size="7.6" font-weight="800" letter-spacing=".9" fill="${color}"><textPath href="#${arc}" startOffset="50%" text-anchor="middle">PASS ID CHECKER · VERIFICATION RECORD ·</textPath></text><text x="60" y="58" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="900" fill="${color}">${word}</text><text x="60" y="71" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="6" font-weight="800" letter-spacing="1" fill="${color}">PASS ID CHECKER</text></svg>`;
 }
 
 function initThemeToggle(){
@@ -73,7 +80,7 @@ function initThemeToggle(){
   const current=()=>root.dataset.theme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   const paint=()=>{ const dark=current()==="dark"; button.textContent=dark ? "Light mode" : "Dark mode"; button.setAttribute("aria-pressed", String(dark)); };
   paint();
-  button.addEventListener("click",()=>{ const next=current()==="dark" ? "light" : "dark"; root.dataset.theme=next; try{localStorage.setItem("sbd-theme",next);}catch{} paint(); });
+  button.addEventListener("click",()=>{ const next=current()==="dark" ? "light" : "dark"; root.dataset.theme=next; try{localStorage.setItem("pic-theme",next);}catch{} paint(); });
 }
 initThemeToggle();
 
@@ -103,6 +110,7 @@ function resetPreviewDocument(){
   if(els.previewStatus){ els.previewStatus.textContent="Awaiting record"; els.previewStatus.className="badge"; }
   if(els.previewStamp){ els.previewStamp.textContent=""; els.previewStamp.className="doc-stamp"; }
   if(els.previewSeal) els.previewSeal.innerHTML="";
+  renderSignature(els.previewSignatureImg, els.previewSignatureLine, "");
   if(els.previewMark) els.previewMark.innerHTML=brandMarkSvg(38);
   if(els.previewAvatar){els.previewAvatar.textContent="ID";els.previewAvatar.classList.remove("hidden");}
   document.querySelector(".issued-card")?.classList.remove("is-foreign-id");
@@ -129,6 +137,7 @@ function renderRecord(record){
   if(els.previewStamp){ els.previewStamp.textContent=outcome.label; els.previewStamp.className=`doc-stamp tone-${outcome.tone}`; }
   if(els.previewSeal) els.previewSeal.innerHTML=sealSvg(outcome.tone, 84);
   renderPhoto(els.previewPhoto,els.previewAvatar,record.photoUrl,record.fullName);
+  renderSignature(els.previewSignatureImg, els.previewSignatureLine, record.signatureUrl);
   renderBarcode(els.barcodePreview,record.idNumber); renderQr(id);
 }
 function setText(el, value){ if(el) el.textContent = value == null ? "—" : String(value); }
@@ -157,7 +166,7 @@ function showResult(record, notFound=false){
     els.emptyState.classList.toggle("is-notfound", Boolean(notFound));
     els.emptyStamp?.classList.toggle("hidden", !notFound);
     if(notFound){
-      setEmptyState("No matching record", "No record was found in the SBD Solutions verification database for that document number. Check the number and try again.");
+      setEmptyState("No matching record", "No record was found in the Pass ID Checker database for that document number. Check the number and try again.");
     } else {
       setEmptyState("Ready to verify", "Enter a document number above to retrieve an approved record.");
     }
@@ -181,6 +190,7 @@ function showResult(record, notFound=false){
   setText(els.resultIssueDate, formatDate(record.issueDate)); setText(els.resultExpiry, formatDate(record.expiry));
   setText(els.resultIssuingAuthority, record.issuingAuthority);
   setText(els.resultAddress, record.address); renderPhoto(els.resultPhoto,els.resultAvatar,record.photoUrl,record.fullName);
+  renderSignature(els.resultSignatureImg, els.resultSignatureLine, record.signatureUrl);
   setText(els.resultOutcome, outcome.label); setText(els.resultCheckedId, record.idNumber);
   setText(els.verificationTitle, outcome.title); setText(els.verificationMessage, outcome.message);
   els.verificationBanner?.classList.remove("is-valid","is-expired","is-invalid");
@@ -201,6 +211,10 @@ function downloadVerificationSummary(record){
   const safe=v=>escapeHtml(v == null || v === "" ? "—" : v);
   const date=v=>safe(formatDate(v));
   const photo=String(record.photoUrl||"").trim();
+  const signature=validSignature(record.signatureUrl);
+  const signatureHtml=signature
+    ? `<img class="signature-img" src="${safe(signature)}" alt="Authorised signature">`
+    : `<svg class="signature" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
   const id=normalizeId(record.idNumber);
   const origin=window.location.origin;
   const verificationUrl=`${origin}/?id=${encodeURIComponent(id)}`;
@@ -226,11 +240,11 @@ function downloadVerificationSummary(record){
     ["Expiry date",date(record.expiry)]
   ].map(([label,value])=>fieldRow(label,value)).join("");
   const recordHtml=`
-    <div class="watermark" aria-hidden="true">SBD VERIFICATION</div>
+    <div class="watermark" aria-hidden="true"></div>
     <header class="letterhead">
       <div class="brand">
         <span class="mark">${brandMarkSvg(44)}</span>
-        <div><strong>SBD SOLUTIONS</strong><span>VERIFICATION SERVICE</span><small>Independent document verification</small></div>
+        <div><strong>PASS ID CHECKER</strong><span>VERIFICATION RECORD</span><small>Document verification</small></div>
       </div>
       <div class="ref">
         <span>Verification reference</span>
@@ -239,7 +253,7 @@ function downloadVerificationSummary(record){
       </div>
     </header>
     <div class="band">
-      <div><span class="kicker">Independent verification record</span><h1>Document Verification Record</h1><p>Issued for verification reference only</p></div>
+      <div><span class="kicker">Verification record</span><h1>Verification Record</h1><p>Issued for verification reference only</p></div>
       <div class="stamp tone-${tone}">${safe(outcomeWord)}</div>
     </div>
     <section class="subject">
@@ -270,16 +284,16 @@ function downloadVerificationSummary(record){
     </section>
     <section class="sign">
       <div class="signature">
-        <svg viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-        <div><strong>Authorised Signatory</strong><span>Verification Officer · SBD Solutions Verification Service</span><em>Signed on ${safe(checkedDate)}</em></div>
+        ${signatureHtml}
+        <div><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span><em>Signed on ${safe(checkedDate)}</em></div>
       </div>
       <div class="seal">${sealSvg(tone, 124)}</div>
     </section>
     <footer class="notice">
-      <p><strong>Important notice.</strong> This is an independent verification record issued by SBD Solutions Verification Service. It is not a government-issued identity document, passport, visa or immigration document, and it does not replace one. It confirms only the status of the record held in the SBD Solutions verification database at the time of checking.</p>
-      <div class="strip">For verification reference only · Not a government document</div>
+      <p><strong>Important notice.</strong> This is a verification record issued by Pass ID Checker. It is not a government-issued identity document, passport, visa or immigration document, and it does not replace one. It confirms only the status of the record held in the Pass ID Checker database at the time of checking.</p>
+      <div class="strip">For verification reference only · Verification record</div>
     </footer>`;
-  const cardHtml=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Document Verification Record ${safe(verifyRef)} — SBD Solutions Verification Service</title><style>
+  const cardHtml=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verification Record ${safe(verifyRef)} — Pass ID Checker</title><style>
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{font-family:Inter,"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#10233d;background:#e9eef3}
@@ -297,7 +311,7 @@ function downloadVerificationSummary(record){
   body[data-view="card"] .view-card{display:flex;justify-content:center}
   .paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:210mm;min-height:296mm;padding:13mm 15mm 11mm;box-shadow:0 20px 60px rgba(11,23,40,.18)}
   .paper:before{content:"";position:absolute;inset:6mm;border:1px solid rgba(11,23,40,.16);pointer-events:none;z-index:2}
-  .watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;overflow:hidden;font-size:88px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:rgba(11,23,40,.04);transform:rotate(-28deg);white-space:nowrap}
+  .watermark{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='96' viewBox='0 0 170 96'%3E%3Cg fill='none' stroke='%230b1728' stroke-opacity='.075' stroke-width='.7'%3E%3Cpath d='M0 8 C21 0 42 16 63 8 S105 0 126 8 S158 16 170 8'/%3E%3Cpath d='M0 22 C21 14 42 30 63 22 S105 14 126 22 S158 30 170 22'/%3E%3Cpath d='M0 36 C21 28 42 44 63 36 S105 28 126 36 S158 44 170 36'/%3E%3Cpath d='M0 50 C21 42 42 58 63 50 S105 42 126 50 S158 58 170 50'/%3E%3Cpath d='M0 64 C21 56 42 72 63 64 S105 56 126 64 S158 72 170 64'/%3E%3Cpath d='M0 78 C21 70 42 86 63 78 S105 70 126 78 S158 86 170 78'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%230b1728' stroke-opacity='.09' stroke-width='1'%3E%3Ccircle cx='100' cy='100' r='74'/%3E%3Ccircle cx='100' cy='100' r='71' stroke-dasharray='2 3'/%3E%3Cellipse cx='100' cy='100' rx='74' ry='25'/%3E%3Cellipse cx='100' cy='100' rx='74' ry='49'/%3E%3Cellipse cx='100' cy='100' rx='29' ry='74'/%3E%3Cellipse cx='100' cy='100' rx='53' ry='74'/%3E%3Cpath d='M26 100h148M100 26v148'/%3E%3C/g%3E%3C/svg%3E");background-size:170px 96px,200px 200px;background-position:0 0,30px 20px;background-repeat:repeat,repeat}
   .paper>*:not(.watermark),.card-paper>*:not(.watermark){position:relative;z-index:1}
   .letterhead{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:10px;border-bottom:3px double #0b1728}
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
@@ -348,8 +362,9 @@ function downloadVerificationSummary(record){
   .qr strong{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-top:7px}
   .qr span{display:block;font-size:8px;color:#075c5a;overflow-wrap:anywhere;line-height:1.4;margin-top:3px}
   .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:16px}
-  .signature{display:flex;align-items:flex-end;gap:10px;min-width:0}
-  .signature svg{width:52mm;height:16mm;color:#14304a;flex:0 0 52mm}
+  .signature{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+  .signature svg{width:52mm;height:16mm;color:#14304a;display:block}
+  .signature-img{display:block;max-width:56mm;max-height:18mm;object-fit:contain;margin-bottom:1mm}
   .signature strong{display:block;font-size:11px;font-weight:900}
   .signature span{display:block;font-size:9px;color:#5b6b7d;margin-top:2px;line-height:1.4}
   .signature em{display:block;font-style:normal;font-size:9px;color:#5b6b7d;margin-top:2px}
@@ -395,7 +410,8 @@ function downloadVerificationSummary(record){
   .view-card .qr strong{font-size:8px;margin-top:4px}
   .view-card .qr span{font-size:7px}
   .view-card .sign{margin-top:10px;gap:6mm}
-  .view-card .signature svg{width:38mm;height:12mm;flex-basis:38mm}
+  .view-card .signature svg{width:38mm;height:12mm}
+  .view-card .signature-img{max-width:42mm;max-height:13mm}
   .view-card .signature strong{font-size:9px}
   .view-card .signature span,.view-card .signature em{font-size:7.5px}
   .view-card .seal{width:22mm;height:22mm;flex-basis:22mm}
@@ -423,11 +439,11 @@ function downloadVerificationSummary(record){
     .photo{width:30mm;height:37mm}
     .verify{grid-template-columns:1fr}
     .view-card .fields{grid-template-columns:1fr 1fr}
-    .watermark{font-size:44px}
+    .watermark{background-size:140px 80px,170px 170px,140px 80px,170px 170px}
   }
   </style></head><body data-view="a4">
   <header class="toolbar">
-    <div class="toolbar-brand"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 3.5 40.5 9v14c0 10-6.4 18-16.5 21.5C13.9 41 7.5 33 7.5 23V9L24 3.5Z" fill="currentColor"/><text x="24" y="29" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="900" fill="#0b1728">SBD</text></svg><div>SBD Solutions Verification Service<span>Independent verification record</span></div></div>
+    <div class="toolbar-brand"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 41 14v20L24 44 7 34V14L24 4Z" fill="currentColor"/><path d="m17 24.5 5 5 9.5-10" stroke="#0b1728" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Pass ID Checker<span>Verification record</span></div></div>
     <div class="toolbar-actions">
       <button type="button" data-set-view="a4">Full page (A4)</button>
       <button type="button" data-set-view="card">Compact card</button>
@@ -564,6 +580,14 @@ function fillAdminForm(record){
     if(record.photoUrl){els.photoFormPreview.src=record.photoUrl;els.photoFormPreview.classList.remove("hidden");}
     else{els.photoFormPreview.removeAttribute("src");els.photoFormPreview.classList.add("hidden");}
   }
+  const signature=validSignature(record.signatureUrl);
+  if(els.signatureUrl) els.signatureUrl.value=signature;
+  if(els.signatureFile) els.signatureFile.value="";
+  if(els.signatureFormPreview){
+    if(signature){els.signatureFormPreview.src=signature;els.signatureFormPreview.classList.remove("hidden");}
+    else{els.signatureFormPreview.removeAttribute("src");els.signatureFormPreview.classList.add("hidden");}
+  }
+  els.clearSignature?.classList.toggle("hidden", !signature);
 }
 function setAuthState(authenticated){
   if(!isAdminPage && !isAdminDashboard) return;
@@ -600,6 +624,10 @@ function clearAdminForm(){
   if(els.photoUrl) els.photoUrl.value="";
   if(els.photoFile) els.photoFile.value="";
   if(els.photoFormPreview){ els.photoFormPreview.removeAttribute("src"); els.photoFormPreview.classList.add("hidden"); }
+  if(els.signatureUrl) els.signatureUrl.value="";
+  if(els.signatureFile) els.signatureFile.value="";
+  if(els.signatureFormPreview){ els.signatureFormPreview.removeAttribute("src"); els.signatureFormPreview.classList.add("hidden"); }
+  els.clearSignature?.classList.add("hidden");
 }
 function readFileAsDataUrl(file){
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Unable to read the selected image."));reader.readAsDataURL(file);});
@@ -633,10 +661,11 @@ function renderAdminActions(){
   els.idNumber?.addEventListener("blur",()=>{ els.idNumber.value=normalizeId(els.idNumber.value); });
   els.adminForm?.addEventListener("submit",async e=>{
     e.preventDefault(); if(!session.authenticated) return;
-    const record={fullName:els.fullName.value.trim(),idNumber:normalizeId(els.idNumber.value),documentType:els.documentType.value.trim(),country:els.country.value.trim(),nationality:els.nationality.value.trim(),sex:els.sex.value.trim(),dob:els.dob.value,placeOfBirth:els.placeOfBirth.value.trim(),issueDate:els.issueDate.value,expiry:els.expiry.value,issuingAuthority:els.issuingAuthority.value.trim(),address:els.address.value.trim(),verificationNotes:els.verificationNotes.value.trim(),photoUrl:els.photoUrl.value.trim(),status:"Approved"};
+    const record={fullName:els.fullName.value.trim(),idNumber:normalizeId(els.idNumber.value),documentType:els.documentType.value.trim(),country:els.country.value.trim(),nationality:els.nationality.value.trim(),sex:els.sex.value.trim(),dob:els.dob.value,placeOfBirth:els.placeOfBirth.value.trim(),issueDate:els.issueDate.value,expiry:els.expiry.value,issuingAuthority:els.issuingAuthority.value.trim(),address:els.address.value.trim(),verificationNotes:els.verificationNotes.value.trim(),photoUrl:els.photoUrl.value.trim(),signatureUrl:els.signatureUrl?.value.trim()||"",status:"Approved"};
     const requiredFields=["fullName","idNumber","documentType","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address"];
     if(requiredFields.some(field=>!record[field])){els.authNote.textContent="Please complete all required fields before saving.";return;}
     if(!isValidDocumentNumber(record.idNumber)){els.authNote.textContent=DOCUMENT_NUMBER_ERROR;els.idNumber?.focus();return;}
+    if(record.signatureUrl && !validSignature(record.signatureUrl)){els.authNote.textContent="Upload the signature as a PNG or JPEG image up to 300 KB.";return;}
     try{const saved=await saveRecord(record);editingRecordId=saved.idNumber;fillAdminForm(saved);els.authNote.textContent="Record saved successfully.";}catch(error){els.authNote.textContent=error.message;}
   });
   els.photoFile?.addEventListener("change",async e=>{
@@ -646,6 +675,25 @@ function renderAdminActions(){
     catch(error){els.authNote.textContent=error.message;}
   });
   els.photoUrl?.addEventListener("input",()=>{const v=els.photoUrl.value.trim();if(v){els.photoFormPreview.src=v;els.photoFormPreview.classList.remove("hidden")}else els.photoFormPreview.classList.add("hidden")});
+  els.signatureFile?.addEventListener("change",async e=>{
+    const file=e.target.files?.[0]; if(!file) return;
+    if(!["image/png","image/jpeg"].includes(file.type)){els.authNote.textContent="Please choose a PNG or JPEG signature image.";e.target.value="";return;}
+    if(file.size>300*1024){els.authNote.textContent="Please choose a signature image smaller than 300 KB.";e.target.value="";return;}
+    try{
+      const data=await readFileAsDataUrl(file);
+      els.signatureUrl.value=data;
+      if(els.signatureFormPreview){els.signatureFormPreview.src=data;els.signatureFormPreview.classList.remove("hidden");}
+      els.clearSignature?.classList.remove("hidden");
+      els.authNote.textContent="Signature loaded. Save the record to store it with this record.";
+    }catch(error){els.authNote.textContent=error.message;}
+  });
+  els.clearSignature?.addEventListener("click",()=>{
+    if(els.signatureUrl) els.signatureUrl.value="";
+    if(els.signatureFile) els.signatureFile.value="";
+    if(els.signatureFormPreview){els.signatureFormPreview.removeAttribute("src");els.signatureFormPreview.classList.add("hidden");}
+    els.clearSignature.classList.add("hidden");
+    els.authNote.textContent="Signature removed. Save the record to use the plain signature line.";
+  });
   els.clearForm?.addEventListener("click",()=>{clearAdminForm();els.authNote.textContent="Form cleared. Enter the details for a new record.";});
   els.recordsTable?.addEventListener("click",async e=>{
     const button=e.target.closest("button[data-action]");

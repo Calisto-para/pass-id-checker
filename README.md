@@ -1,6 +1,6 @@
-# SBD Solutions Verification Service
+# Pass ID Checker
 
-An independent record verification service built on Node.js and PostgreSQL. The records office creates approved identity records, and clients verify a record by document number, barcode, or QR code and can download or print an independent verification record (compact card or full-page A4). This service is not a government or passport authority and does not issue identity documents.
+A record verification app built on Node.js and PostgreSQL. The records office creates approved identity records, and clients verify a record by document number, barcode, or QR code and can download or print a verification record (compact card or full-page A4). Each record can include an uploaded signature image that appears on its result, card and printout. This app is not a government or passport authority and does not issue identity documents.
 
 ## What was improved
 

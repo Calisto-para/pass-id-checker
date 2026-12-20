@@ -4,24 +4,24 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1728" />
-  <meta name="description" content="SBD Solutions Verification Service. Independent document verification and approved record lookup." />
-  <title>SBD Solutions Verification Service | Independent Record Verification</title>
+  <meta name="description" content="Pass ID Checker. Document verification and approved record lookup." />
+  <title>Pass ID Checker | Verification Record</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
-  <script>try{var t=localStorage.getItem("sbd-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <script>try{var t=localStorage.getItem("pic-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body class="client-page">
   <header class="site-header">
-    <a class="brand" href="/" aria-label="SBD Solutions Verification Service home">
+    <a class="brand" href="/" aria-label="Pass ID Checker home">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" fill="none"><path d="M24 3.5 40.5 9v14c0 10-6.4 18-16.5 21.5C13.9 41 7.5 33 7.5 23V9L24 3.5Z" fill="currentColor"/><path d="M24 8.4 35.6 12.2V23c0 7.6-4.6 13.6-11.6 16.7C17 36.6 12.4 30.6 12.4 23V12.2L24 8.4Z" fill="none" stroke="#fff" stroke-width="1.3" opacity=".8"/><text x="24" y="27.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="9.5" font-weight="900" fill="#fff">SBD</text></svg>
+        <svg viewBox="0 0 48 48" fill="none"><path d="M24 4 41 14v20L24 44 7 34V14L24 4Z" fill="currentColor"/><path d="M24 10.5 35.5 17.4V30.6L24 37.5 12.5 30.6V17.4L24 10.5Z" fill="none" stroke="#fff" stroke-width="1.4" opacity=".8"/><path d="m17 24.5 5 5 9.5-10" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </span>
-      <span class="brand-text"><strong>SBD Solutions</strong><small>Verification Service</small></span>
+      <span class="brand-text"><strong>Pass ID Checker</strong><small>Verification record</small></span>
     </a>
     <div class="header-actions">
-      <span class="header-tag">Independent verification</span>
+      <span class="header-tag">Verification record</span>
       <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">Dark mode</button>
     </div>
   </header>
@@ -29,11 +29,11 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <span class="eyebrow"><span class="live-dot"></span> SBD Solutions · Verification Service</span>
+        <span class="eyebrow"><span class="live-dot"></span> Pass ID Checker · Verification record</span>
         <h1>Verify an approved record with confidence.</h1>
-        <p>Enter the document number or scan the QR code on a verification record. Results come directly from the SBD Solutions approved records database, and every check receives its own verification reference.</p>
+        <p>Enter the document number or scan the QR code on a verification record. Results come directly from the Pass ID Checker approved records database, and every check receives its own verification reference.</p>
         <div class="trust-row">
-          <span>✓ Independent verification record</span>
+          <span>✓ Verification record</span>
           <span>✓ Instant database lookup</span>
           <span>✓ Print-ready certificate</span>
         </div>
@@ -66,7 +66,7 @@
       <div class="panel result-panel">
         <div class="panel-head">
           <div><span class="section-label">Verification record</span><h2>Document verification result</h2></div>
-          <div class="result-actions"><span class="secure-label">Official lookup</span><button class="btn btn-secondary btn-download hidden" id="downloadVerificationBtn" type="button">Download / print record</button></div>
+          <div class="result-actions"><span class="secure-label">Record lookup</span><button class="btn btn-secondary btn-download hidden" id="downloadVerificationBtn" type="button">Download / print record</button></div>
         </div>
 
         <div class="result-empty" id="emptyState">
@@ -76,16 +76,16 @@
           </div>
           <strong id="emptyTitle">Ready to verify</strong>
           <span id="emptyMessage">Enter a document number above to retrieve an approved record.</span>
-          <span class="empty-disclaimer">SBD Solutions Verification Service checks only the records held in its own database. It is not a government or passport authority.</span>
+          <span class="empty-disclaimer">Pass ID Checker checks only the records held in its own database. It is not a government or passport authority.</span>
         </div>
 
         <div class="result-body hidden" id="resultBody">
           <article class="doc doc-live" id="resultRecordDoc">
-            <div class="doc-watermark" aria-hidden="true">SBD VERIFICATION</div>
+            <div class="doc-watermark" aria-hidden="true"></div>
             <header class="doc-letterhead">
               <div class="doc-brand">
                 <span class="doc-mark" id="resultMark" aria-hidden="true"></span>
-                <div><strong>SBD Solutions</strong><span>Verification Service</span></div>
+                <div><strong>Pass ID Checker</strong><span>Verification record</span></div>
               </div>
               <div class="doc-ref">
                 <span>Verification reference</span>
@@ -95,8 +95,8 @@
             </header>
             <div class="doc-band">
               <div>
-                <span class="doc-kicker">Independent verification record</span>
-                <h3>Document Verification Record</h3>
+                <span class="doc-kicker">Verification record</span>
+                <h3>Verification Record</h3>
                 <p>Issued for verification reference only</p>
               </div>
               <span class="badge" id="resultStatus">Approved</span>
@@ -155,12 +155,13 @@
 
             <div class="doc-footer-row">
               <div class="doc-signature">
-                <svg class="signature" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-                <div><strong>Authorised Signatory</strong><span>Verification Officer · SBD Solutions Verification Service</span></div>
+                <img class="signature-img hidden" id="resultSignatureImg" alt="Authorised signature" />
+                <svg class="signature" id="resultSignatureLine" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+                <div><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span></div>
               </div>
               <div class="doc-notice">
-                <strong>Important notice.</strong> This is an independent verification record. It is not a government-issued identity document, passport, visa or immigration document.
-                <span>For verification reference only · Not a government document</span>
+                <strong>Important notice.</strong> This is a verification record issued by Pass ID Checker. It is not a government-issued identity document, passport, visa or immigration document.
+                <span>For verification reference only · Verification record</span>
               </div>
             </div>
           </article>
@@ -184,9 +185,9 @@
   </main>
 
   <footer class="site-footer">
-    <span>SBD Solutions Verification Service · Independent verification record</span>
-    <span>Not a government-issued document · For verification reference only</span>
+    <span>Pass ID Checker · Verification record</span>
+    <span>For verification reference only · Not a government document</span>
   </footer>
-  <script src="/client.js?v=20261220-official" defer></script>
+  <script src="/client.js?v=20261220-signature" defer></script>
 </body>
 </html>

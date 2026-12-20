@@ -40,6 +40,7 @@ function normalizeRecord(record) {
     address: String(record.address || "").trim(),
     verificationNotes: String(record.verificationNotes || "").trim(),
     photoUrl: String(record.photoUrl || "").trim(),
+    signatureUrl: String(record.signatureUrl || "").trim(),
     status: String(record.status || "Approved").trim() || "Approved"
   };
 }
@@ -60,6 +61,7 @@ function mapRecord(row) {
     address: row.address,
     verificationNotes: row.verification_notes || "",
     photoUrl: row.photo_url || "",
+    signatureUrl: row.signature_url || "",
     status: row.status || "Approved"
   };
 }
@@ -83,6 +85,7 @@ async function initDb() {
       expiry TEXT NOT NULL,
       address TEXT NOT NULL,
       photo_url TEXT NOT NULL DEFAULT '',
+      signature_url TEXT NOT NULL DEFAULT '',
       status TEXT NOT NULL DEFAULT 'Approved',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -97,6 +100,7 @@ async function initDb() {
   await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS issue_date TEXT NOT NULL DEFAULT ''`);
   await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS issuing_authority TEXT NOT NULL DEFAULT ''`);
   await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS verification_notes TEXT NOT NULL DEFAULT ''`);
+  await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS signature_url TEXT NOT NULL DEFAULT ''`);
 
   return true;
 }
@@ -105,7 +109,7 @@ async function listRecords() {
   const { rows } = await pool.query(`
     SELECT full_name, id_number, document_type, country, nationality, sex,
            dob, place_of_birth, issue_date, expiry, issuing_authority, address,
-           verification_notes, photo_url, status
+           verification_notes, photo_url, signature_url, status
     FROM records
     ORDER BY created_at ASC, id ASC
   `);
@@ -117,7 +121,7 @@ async function findRecordById(idNumber) {
     `
       SELECT full_name, id_number, document_type, country, nationality, sex,
              dob, place_of_birth, issue_date, expiry, issuing_authority, address,
-             photo_url, status
+             photo_url, signature_url, status
       FROM records
       WHERE UPPER(id_number) = $1
       LIMIT 1
@@ -142,9 +146,9 @@ async function upsertRecord(record) {
       INSERT INTO records (
         full_name, id_number, document_type, country, nationality, sex,
         dob, place_of_birth, issue_date, expiry, issuing_authority, address,
-        verification_notes, photo_url, status, updated_at
+        verification_notes, photo_url, signature_url, status, updated_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW())
       ON CONFLICT (id_number)
       DO UPDATE SET
         full_name = EXCLUDED.full_name,
@@ -160,11 +164,12 @@ async function upsertRecord(record) {
         address = EXCLUDED.address,
         verification_notes = EXCLUDED.verification_notes,
         photo_url = EXCLUDED.photo_url,
+        signature_url = EXCLUDED.signature_url,
         status = EXCLUDED.status,
         updated_at = NOW()
       RETURNING full_name, id_number, document_type, country, nationality, sex,
                 dob, place_of_birth, issue_date, expiry, issuing_authority, address,
-                verification_notes, photo_url, status
+                verification_notes, photo_url, signature_url, status
     `,
     [
       normalized.fullName,
@@ -181,6 +186,7 @@ async function upsertRecord(record) {
       normalized.address,
       normalized.verificationNotes,
       normalized.photoUrl,
+      normalized.signatureUrl,
       normalized.status
     ]
   );
@@ -207,12 +213,13 @@ async function updateRecord(originalId, record) {
           address = $13,
           verification_notes = $14,
           photo_url = $15,
-          status = $16,
+          signature_url = $16,
+          status = $17,
           updated_at = NOW()
       WHERE UPPER(id_number) = $1
       RETURNING full_name, id_number, document_type, country, nationality, sex,
                 dob, place_of_birth, issue_date, expiry, issuing_authority, address,
-                verification_notes, photo_url, status
+                verification_notes, photo_url, signature_url, status
     `,
     [
       normalizeId(originalId),
@@ -230,6 +237,7 @@ async function updateRecord(originalId, record) {
       normalized.address,
       normalized.verificationNotes,
       normalized.photoUrl,
+      normalized.signatureUrl,
       normalized.status
     ]
   );

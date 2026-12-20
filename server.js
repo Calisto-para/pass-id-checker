@@ -537,8 +537,18 @@ function createRecord(input) {
     address: String(input.address || "").trim(),
     verificationNotes: String(input.verificationNotes || "").trim(),
     photoUrl: String(input.photoUrl || "").trim(),
+    signatureUrl: String(input.signatureUrl || "").trim(),
     status: "Approved"
   };
+}
+
+// Signatures are uploaded as small PNG or JPEG images stored as data URLs.
+const SIGNATURE_ERROR = "Upload the signature as a PNG or JPEG image up to 300 KB.";
+function isValidSignature(value) {
+  const signature = String(value || "");
+  if (!signature) return true;
+  if (signature.length > 450000) return false;
+  return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(signature);
 }
 
 function validRecord(record) {
@@ -687,6 +697,11 @@ async function handleRequest(req, res) {
       return;
     }
 
+    if (!isValidSignature(record.signatureUrl)) {
+      sendJson(res, 400, { error: SIGNATURE_ERROR });
+      return;
+    }
+
     const saved = await upsertRecord(record);
     const records = await listRecords();
     sendJson(res, 200, { record: saved, records });
@@ -716,6 +731,11 @@ async function handleRequest(req, res) {
 
     if (!isValidDocumentNumber(record.idNumber)) {
       sendJson(res, 400, { error: DOCUMENT_NUMBER_ERROR });
+      return;
+    }
+
+    if (!isValidSignature(record.signatureUrl)) {
+      sendJson(res, 400, { error: SIGNATURE_ERROR });
       return;
     }
 

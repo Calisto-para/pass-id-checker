@@ -4,11 +4,12 @@ const isAdminDashboard = document.body.classList.contains("admin-dashboard-page"
 
 const els = Object.fromEntries([
   "previewAvatar","previewPhoto","previewName","previewRole","previewId","previewStatus","previewCountry","previewExpiry",
+  "previewRef","previewVerifiedDate","previewDob","previewSex","previewIssue","previewAuthority","previewSeal","previewStamp","previewMark",
   "barcodePreview","shareQr","shareLink","loginForm","adminPassword","loginBtn","logoutBtn","authNote","adminForm",
   "fullName","idNumber","documentType","documentNumberLabel","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address","verificationNotes","photoUrl","photoFile","photoFormPreview",
   "clearForm","recordsTable","recordCount","tableEmpty","scanInput","clearInput","lookupBtn","cameraBtn","cameraNote",
   "resultBody","emptyState","resultAvatar","resultPhoto","resultName","resultDocument","resultStatus","resultBarcode",
-  "resultId","resultCountry","resultNationality","resultSex","resultDob","resultPlaceOfBirth","resultIssueDate","resultExpiry","resultIssuingAuthority","resultAddress","resultOutcome","resultCheckedId","verificationBanner","verificationIcon","verificationTitle","verificationMessage","emptyTitle","emptyMessage","startCameraBtn","stopCameraBtn","cameraFeed",
+  "resultId","resultCountry","resultNationality","resultSex","resultDob","resultPlaceOfBirth","resultIssueDate","resultExpiry","resultIssuingAuthority","resultAddress","resultOutcome","resultCheckedId","verificationBanner","verificationIcon","verificationTitle","verificationMessage","emptyTitle","emptyMessage","emptyStamp","resultMark","resultVerifiedRef","resultVerifiedDate","resultQr","resultVerifyLink","resultStamp","resultSeal","startCameraBtn","stopCameraBtn","cameraFeed",
   "cameraState","cameraPlaceholder","downloadVerificationBtn"
 ].map(id => [id, document.getElementById(id)]));
 
@@ -20,7 +21,17 @@ let editingRecordId = null;
 let stream = null, detector = null, cameraLoop = null;
 const origin = window.location.origin;
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", { day:"2-digit", month:"2-digit", year:"numeric" });
+// Dates are stored as plain calendar dates (YYYY-MM-DD). Parse and print them in
+// UTC so a stored date always prints as the same day in every timezone.
+const dateFormatter = new Intl.DateTimeFormat("en-GB", { day:"2-digit", month:"2-digit", year:"numeric", timeZone:"UTC" });
+function parseRecordDate(value){
+  const text=String(value||"").trim();
+  if(!text) return null;
+  const m=text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return new Date(Date.UTC(Number(m[1]), Number(m[2])-1, Number(m[3])));
+  const d=new Date(text); return Number.isNaN(d.getTime()) ? null : d;
+}
+function todayUtc(){ const n=new Date(); return `${n.getUTCFullYear()}-${String(n.getUTCMonth()+1).padStart(2,"0")}-${String(n.getUTCDate()).padStart(2,"0")}`; }
 // Printed like the document itself: record numbers as YYYYMMDD-NNNNN
 // (e.g. 19911031-01084) and passport numbers as two letters plus six digits
 // (e.g. FD022044). Anything that is not one of those shapes is kept as typed.
@@ -36,8 +47,35 @@ function normalizeId(value){
 // A saved record must carry one of the two printed document numbers above.
 const DOCUMENT_NUMBER_ERROR="Enter the document number as printed: two letters and six digits (e.g. FD022044) or a record number (e.g. 19911031-01084).";
 function isValidDocumentNumber(id){ return /^\d{8}-\d{5}$/.test(String(id||"")) || /^[A-Z]{2}\d{6}$/.test(String(id||"")); }
-function formatDate(value){ const d = new Date(value); return Number.isNaN(d.getTime()) ? String(value || "") : dateFormatter.format(d); }
+function formatDate(value){ const d = parseRecordDate(value); return d ? dateFormatter.format(d) : String(value || ""); }
+function verificationReference(id){ return `SBD-VR-${normalizeId(id)}`; }
 function escapeHtml(value){ return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// SBD Solutions Verification Service identity mark: a shield with the SBD monogram.
+function brandMarkSvg(size=40){
+  return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" aria-hidden="true"><path d="M24 3.5 40.5 9v14c0 10-6.4 18-16.5 21.5C13.9 41 7.5 33 7.5 23V9L24 3.5Z" fill="currentColor"/><path d="M24 8.4 35.6 12.2V23c0 7.6-4.6 13.6-11.6 16.7C17 36.6 12.4 30.6 12.4 23V12.2L24 8.4Z" fill="none" stroke="#ffffff" stroke-width="1.3" opacity=".8"/><text x="24" y="27.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="9.5" font-weight="900" fill="#ffffff">SBD</text></svg>`;
+}
+
+// Circular verification seal. The wording follows the actual outcome, so an
+// expired or unapproved record never receives a VERIFIED seal.
+let sealSequence = 0;
+function sealSvg(tone, size=104){
+  const word = tone === "valid" ? "VERIFIED" : tone === "expired" ? "EXPIRED" : "NOT VALID";
+  const color = tone === "valid" ? "#0d7c79" : tone === "expired" ? "#9a5c00" : "#a12b2b";
+  const arc = `sbdSealArc${++sealSequence}`;
+  return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" fill="none" aria-hidden="true"><defs><path id="${arc}" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="57" stroke="${color}" stroke-width="3"/><circle cx="60" cy="60" r="50" stroke="${color}" stroke-width="1"/><circle cx="60" cy="60" r="31" stroke="${color}" stroke-width="1" stroke-dasharray="2.5 3"/><text font-family="Inter,Arial,sans-serif" font-size="8.2" font-weight="800" letter-spacing="1.1" fill="${color}"><textPath href="#${arc}" startOffset="50%" text-anchor="middle">SBD SOLUTIONS · VERIFICATION SERVICE ·</textPath></text><text x="60" y="58" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="900" fill="${color}">${word}</text><text x="60" y="71" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="6.5" font-weight="800" letter-spacing="1.4" fill="${color}">SBD RECORD</text></svg>`;
+}
+
+function initThemeToggle(){
+  const button=document.getElementById("themeToggle");
+  if(!button) return;
+  const root=document.documentElement;
+  const current=()=>root.dataset.theme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const paint=()=>{ const dark=current()==="dark"; button.textContent=dark ? "Light mode" : "Dark mode"; button.setAttribute("aria-pressed", String(dark)); };
+  paint();
+  button.addEventListener("click",()=>{ const next=current()==="dark" ? "light" : "dark"; root.dataset.theme=next; try{localStorage.setItem("sbd-theme",next);}catch{} paint(); });
+}
+initThemeToggle();
 
 function initials(name){
   return String(name||"").split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join("") || "ID";
@@ -60,32 +98,38 @@ function renderQr(idNumber){
   els.shareLink.href=link; els.shareLink.textContent=link;
   els.shareQr.src=`/api/qr/${encodeURIComponent(idNumber)}.svg`; els.shareQr.onerror=()=>{ els.shareQr.alt="QR code temporarily unavailable"; els.shareQr.removeAttribute("src"); };
 }
+function resetPreviewDocument(){
+  ["previewName","previewRole","previewId","previewCountry","previewExpiry","previewDob","previewSex","previewIssue","previewAuthority","previewRef","previewVerifiedDate"].forEach(key=>setText(els[key],"—"));
+  if(els.previewStatus){ els.previewStatus.textContent="Awaiting record"; els.previewStatus.className="badge"; }
+  if(els.previewStamp){ els.previewStamp.textContent=""; els.previewStamp.className="doc-stamp"; }
+  if(els.previewSeal) els.previewSeal.innerHTML="";
+  if(els.previewMark) els.previewMark.innerHTML=brandMarkSvg(38);
+  if(els.previewAvatar){els.previewAvatar.textContent="ID";els.previewAvatar.classList.remove("hidden");}
+  document.querySelector(".issued-card")?.classList.remove("is-foreign-id");
+  if(els.previewPhoto){els.previewPhoto.removeAttribute("src");els.previewPhoto.classList.add("hidden");}
+  if(els.barcodePreview) els.barcodePreview.innerHTML="<span class=\"scan-code-label\">No record selected</span>";
+  if(els.shareQr){els.shareQr.removeAttribute("src");}
+  if(els.shareLink){els.shareLink.removeAttribute("href");els.shareLink.textContent="No record selected";}
+}
 function renderRecord(record){
-  if(!record){
-    if(els.previewName) els.previewName.textContent="—";
-    if(els.previewRole) els.previewRole.textContent="—";
-    if(els.previewId) els.previewId.textContent="—";
-    if(els.previewStatus) els.previewStatus.textContent="Approved";
-    if(els.previewCountry) els.previewCountry.textContent="—";
-    if(els.previewExpiry) els.previewExpiry.textContent="—";
-    if(els.previewAvatar){els.previewAvatar.textContent="ID";els.previewAvatar.classList.remove("hidden");}
-    document.querySelector(".issued-card")?.classList.remove("is-foreign-id");
-    if(els.previewPhoto){els.previewPhoto.removeAttribute("src");els.previewPhoto.classList.add("hidden");}
-    if(els.barcodePreview) els.barcodePreview.innerHTML="<span class=\"scan-code-label\">No record selected</span>";
-    if(els.shareQr){els.shareQr.removeAttribute("src");}
-    if(els.shareLink){els.shareLink.removeAttribute("href");els.shareLink.textContent="No record selected";}
-    return;
-  }
-  if(els.previewName){
-    const isForeignId = ["foreign id card", "national id card"].includes(String(record.documentType || "").toLowerCase());
-    const issuedCard = document.querySelector(".issued-card");
-    issuedCard?.classList.toggle("is-foreign-id", isForeignId);
-    els.previewName.textContent=record.fullName; els.previewRole.textContent=record.documentType;
-    els.previewId.textContent=record.idNumber; els.previewStatus.textContent=record.status;
-    els.previewCountry.textContent=record.country; els.previewExpiry.textContent=formatDate(record.expiry);
-    renderPhoto(els.previewPhoto,els.previewAvatar,record.photoUrl,record.fullName);
-    renderBarcode(els.barcodePreview,record.idNumber); renderQr(record.idNumber);
-  }
+  if(!record){ resetPreviewDocument(); return; }
+  if(!els.previewName) return;
+  const isForeignId = ["foreign id card", "national id card"].includes(String(record.documentType || "").toLowerCase());
+  const outcome = getRecordOutcome(record);
+  const id = normalizeId(record.idNumber);
+  document.querySelector(".issued-card")?.classList.toggle("is-foreign-id", isForeignId);
+  if(els.previewMark) els.previewMark.innerHTML=brandMarkSvg(38);
+  els.previewName.textContent=record.fullName; els.previewRole.textContent=isForeignId ? "National ID Card" : record.documentType;
+  els.previewId.textContent=id; els.previewStatus.textContent=outcome.label;
+  els.previewStatus.className=`badge badge-${outcome.tone}`;
+  els.previewCountry.textContent=record.country; els.previewExpiry.textContent=formatDate(record.expiry);
+  setText(els.previewDob, formatDate(record.dob)); setText(els.previewSex, record.sex);
+  setText(els.previewIssue, formatDate(record.issueDate)); setText(els.previewAuthority, record.issuingAuthority);
+  setText(els.previewRef, verificationReference(id)); setText(els.previewVerifiedDate, formatDate(todayUtc()));
+  if(els.previewStamp){ els.previewStamp.textContent=outcome.label; els.previewStamp.className=`doc-stamp tone-${outcome.tone}`; }
+  if(els.previewSeal) els.previewSeal.innerHTML=sealSvg(outcome.tone, 84);
+  renderPhoto(els.previewPhoto,els.previewAvatar,record.photoUrl,record.fullName);
+  renderBarcode(els.barcodePreview,record.idNumber); renderQr(id);
 }
 function setText(el, value){ if(el) el.textContent = value == null ? "—" : String(value); }
 function setEmptyState(title, message){
@@ -93,9 +137,9 @@ function setEmptyState(title, message){
   setText(els.emptyMessage, message);
 }
 function getRecordOutcome(record){
-  const expiry = record?.expiry ? new Date(record.expiry) : null;
-  if (expiry && !Number.isNaN(expiry.getTime())) {
-    expiry.setHours(23,59,59,999);
+  const expiry = parseRecordDate(record?.expiry);
+  if (expiry) {
+    expiry.setUTCHours(23,59,59,999);
     if (expiry < new Date()) return { label:"Expired", tone:"expired", title:"Record expired", message:"This record was found, but its stated validity period has ended." };
   }
   if (String(record?.status || "").toLowerCase() !== "approved") return { label:"Not approved", tone:"invalid", title:"Record not approved", message:"A matching record was found, but it is not currently approved for verification." };
@@ -106,16 +150,29 @@ function getRecordOutcome(record){
   const validLabel = isPassport ? "Valid passport" : `Valid ${documentType}`;
   return { label: validLabel, tone:"valid", title:"Record verified", message:"This reference matches an approved record and is currently within its stated validity period." };
 }
-function showResult(record){
+function showResult(record, notFound=false){
   if(!els.resultBody || !els.emptyState) return;
   if(!record){
     els.emptyState.classList.remove("hidden"); els.resultBody.classList.add("hidden");
-    setEmptyState("No matching record", "No approved record was found for that reference. Check the number and try again.");
+    els.emptyState.classList.toggle("is-notfound", Boolean(notFound));
+    els.emptyStamp?.classList.toggle("hidden", !notFound);
+    if(notFound){
+      setEmptyState("No matching record", "No record was found in the SBD Solutions verification database for that document number. Check the number and try again.");
+    } else {
+      setEmptyState("Ready to verify", "Enter a document number above to retrieve an approved record.");
+    }
     els.downloadVerificationBtn?.classList.add("hidden");
     return;
   }
   els.emptyState.classList.add("hidden"); els.resultBody.classList.remove("hidden");
+  els.emptyState.classList.remove("is-notfound"); els.emptyStamp?.classList.add("hidden");
   const outcome=getRecordOutcome(record);
+  const id=normalizeId(record.idNumber);
+  if(els.resultMark) els.resultMark.innerHTML=brandMarkSvg(38);
+  setText(els.resultVerifiedRef, verificationReference(id));
+  setText(els.resultVerifiedDate, formatDate(todayUtc()));
+  if(els.resultStamp){ els.resultStamp.textContent=outcome.label; els.resultStamp.className=`doc-stamp tone-${outcome.tone}`; }
+  if(els.resultSeal) els.resultSeal.innerHTML=sealSvg(outcome.tone, 104);
   setText(els.resultAvatar, initials(record.fullName)); setText(els.resultName, record.fullName);
   setText(els.resultDocument, ["foreign id card", "national id card"].includes(String(record.documentType || "").toLowerCase()) ? "National ID Card" : record.documentType); setText(els.resultStatus, outcome.label);
   setText(els.resultId, record.idNumber); setText(els.resultCountry, record.country);
@@ -132,6 +189,8 @@ function showResult(record){
   els.resultStatus?.classList.remove("badge-valid","badge-expired","badge-invalid");
   els.resultStatus?.classList.add(`badge-${outcome.tone}`);
   renderBarcode(els.resultBarcode,record.idNumber);
+  if(els.resultQr){ els.resultQr.src=`/api/qr/${encodeURIComponent(id)}.svg`; els.resultQr.onerror=()=>{ els.resultQr.alt="QR code temporarily unavailable"; els.resultQr.removeAttribute("src"); }; }
+  if(els.resultVerifyLink){ const link=`${origin}/?id=${encodeURIComponent(id)}`; els.resultVerifyLink.href=link; els.resultVerifyLink.textContent=link; }
   els.downloadVerificationBtn?.classList.remove("hidden");
 }
 function downloadVerificationSummary(record){
@@ -146,15 +205,256 @@ function downloadVerificationSummary(record){
   const origin=window.location.origin;
   const verificationUrl=`${origin}/?id=${encodeURIComponent(id)}`;
   const qrUrl=`${origin}/api/qr/${encodeURIComponent(id)}.svg`;
-  const photoHtml=photo
-    ? `<img class="photo" src="${safe(photo)}" alt="Verification photo">`
-    : `<div class="photo placeholder">${safe(initials(record.fullName))}</div>`;
+  const verifyRef=verificationReference(id);
+  const checkedDate=formatDate(todayUtc());
   const tone=outcome.tone;
-  const cardHtml=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${safe(displayDocumentType)} Verification Credential — ${safe(id)}</title><style>
-  *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#10233d}body{background:#edf2f6;padding:24px;display:grid;place-items:center}.sheet{width:min(920px,100%)}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}.toolbar h1{font-size:16px;margin:0}.toolbar button{border:0;border-radius:10px;padding:10px 14px;background:#12304d;color:#fff;font-weight:800;cursor:pointer}.card{width:100%;max-width:856px;aspect-ratio:85.6/54;min-height:340px;margin:auto;border:1px solid #cbd7e1;border-radius:22px;background:#fff;overflow:hidden;box-shadow:0 18px 50px rgba(16,35,61,.14);position:relative}.head{height:22%;background:linear-gradient(135deg,#102c48,#174c63);color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}.brand{font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}.credential{font-size:10px;opacity:.78;margin-top:4px}.status{padding:7px 11px;border-radius:999px;background:#eaf8f0;color:#176f47;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}.status.expired{background:#fff4e8;color:#9a5c00}.status.invalid{background:#fdecec;color:#a12b2b}.body{display:grid;grid-template-columns:112px 1fr 116px;gap:18px;padding:20px 24px;height:78%;align-items:start}.photo{width:104px;height:128px;border-radius:14px;object-fit:cover;border:1px solid #cad6df;background:#eef3f7}.placeholder{display:grid;place-items:center;font-size:28px;font-weight:900;color:#597087}.name{font-size:23px;font-weight:900;line-height:1.1;margin-bottom:5px}.type{font-size:11px;color:#68798b;font-weight:700;margin-bottom:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}.field{min-width:0}.label{font-size:8px;font-weight:900;color:#758699;letter-spacing:.08em;text-transform:uppercase}.value{font-size:11px;font-weight:800;margin-top:3px;overflow-wrap:anywhere}.qr{width:104px;height:104px;border:1px solid #d6e0e7;border-radius:10px;padding:7px;background:#fff}.qr-label{font-size:8px;color:#718194;text-align:center;margin-top:6px;font-weight:800}.ref{position:absolute;right:24px;bottom:14px;font-size:9px;color:#738396;font-weight:800;letter-spacing:.05em}.notice{margin-top:14px;padding:10px 12px;border:1px solid #e0b56a;background:#fff8e9;border-radius:10px;color:#725000;font-size:9px;font-weight:900;text-align:center;letter-spacing:.03em}.print-note{margin-top:14px;text-align:center;color:#68798b;font-size:11px}.card-link{display:block;color:inherit;text-decoration:none}.card.national-id-card .head{background:linear-gradient(135deg,#173b55,#2a6173)}.card.national-id-card .credential:before{content:"NATIONAL ID CARD";display:block;font-size:8px;letter-spacing:.12em;opacity:.9;margin-bottom:2px}.card.national-id-card .photo{border-radius:8px}.card.national-id-card .body{grid-template-columns:112px 1fr 116px}.card.national-id-card .notice{border-color:#c5d4df;background:#f3f7fa;color:#294b63}@media(max-width:650px){body{padding:12px}.toolbar{align-items:flex-start}.card{aspect-ratio:auto;min-height:0}.head{height:auto;padding:16px 18px}.body{height:auto;grid-template-columns:82px 1fr;gap:14px;padding:16px 18px}.photo{width:78px;height:98px}.name{font-size:17px}.grid{grid-template-columns:1fr}.qr-wrap{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin-top:4px}.qr{width:78px;height:78px}.ref{position:static;grid-column:1/-1}.notice{margin:0 18px 16px}.print-note{font-size:10px}}@media print{body{background:#fff;padding:0}.toolbar,.print-note{display:none}.sheet{width:100%}.card{max-width:none;box-shadow:none;border:1px solid #aebbc6;break-inside:avoid}.notice{margin:10px 18px}.card:after{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.35);pointer-events:none}}@page{size:auto;margin:10mm}
-  </style></head><body><main class="sheet"><div class="toolbar"><h1>Verification credential</h1><button type="button" onclick="window.print()">Print / Save as PDF</button></div><section class="card ${isNationalId ? "national-id-card" : "passport-card"}"><header class="head"><div><div class="brand">Private verification service</div><div class="credential">${safe(displayDocumentType)} verification record</div></div><div class="status ${tone==='expired'?'expired':tone==='invalid'?'invalid':''}">${safe(outcome.label)}</div></header><div class="body">${photoHtml}<div><div class="name">${safe(record.fullName)}</div><div class="type">${safe(displayDocumentType)}</div><div class="grid"><div class="field"><div class="label">${safe(displayDocumentType.toLowerCase().includes("passport") ? "Passport number" : "ID card / document number")}</div><div class="value">${safe(record.idNumber)}</div></div><div class="field"><div class="label">Issuing country</div><div class="value">${safe(record.country)}</div></div><div class="field"><div class="label">Nationality</div><div class="value">${safe(record.nationality)}</div></div><div class="field"><div class="label">Date of birth</div><div class="value">${date(record.dob)}</div></div><div class="field"><div class="label">Issue date</div><div class="value">${date(record.issueDate)}</div></div><div class="field"><div class="label">Expiry date</div><div class="value">${date(record.expiry)}</div></div><div class="field"><div class="label">Place of birth</div><div class="value">${safe(record.placeOfBirth)}</div></div><div class="field"><div class="label">Issuing authority</div><div class="value">${safe(record.issuingAuthority)}</div></div></div></div><div class="qr-wrap"><div><img class="qr" src="${safe(qrUrl)}" alt="Verification QR code"><div class="qr-label">Scan to verify</div></div></div><div class="ref">REF ${safe(id)}</div></div><div class="notice">FOR ${safe(displayDocumentType.toUpperCase())} VERIFICATION REFERENCE ONLY</div></section><div class="print-note">This credential links back to the live verification record at <a class="card-link" href="${safe(verificationUrl)}">${safe(verificationUrl)}</a>.</div></main></body></html>`;
+  const outcomeWord=outcome.label;
+  const photoHtml=photo
+    ? `<img class="photo-img" src="${safe(photo)}" alt="Record holder photo">`
+    : `<div class="photo-fallback">${safe(initials(record.fullName))}</div>`;
+  const fieldRow=(label,value)=>`<div class="field"><span>${safe(label)}</span><strong>${value}</strong></div>`;
+  const fieldsHtml=[
+    ["Document number",safe(id)],
+    ["Document type",safe(displayDocumentType)],
+    ["Issuing country",safe(record.country)],
+    ["Nationality",safe(record.nationality)],
+    ["Sex",safe(record.sex)],
+    ["Date of birth",date(record.dob)],
+    ["Place of birth",safe(record.placeOfBirth)],
+    ["Issuing authority",safe(record.issuingAuthority)],
+    ["Date of issue",date(record.issueDate)],
+    ["Expiry date",date(record.expiry)]
+  ].map(([label,value])=>fieldRow(label,value)).join("");
+  const recordHtml=`
+    <div class="watermark" aria-hidden="true">SBD VERIFICATION</div>
+    <header class="letterhead">
+      <div class="brand">
+        <span class="mark">${brandMarkSvg(44)}</span>
+        <div><strong>SBD SOLUTIONS</strong><span>VERIFICATION SERVICE</span><small>Independent document verification</small></div>
+      </div>
+      <div class="ref">
+        <span>Verification reference</span>
+        <strong>${safe(verifyRef)}</strong>
+        <span>Date of check: <b>${safe(checkedDate)}</b></span>
+      </div>
+    </header>
+    <div class="band">
+      <div><span class="kicker">Independent verification record</span><h1>Document Verification Record</h1><p>Issued for verification reference only</p></div>
+      <div class="stamp tone-${tone}">${safe(outcomeWord)}</div>
+    </div>
+    <section class="subject">
+      <div class="photo">${photoHtml}</div>
+      <div class="subject-main">
+        <span class="label">Record holder</span>
+        <h2>${safe(record.fullName)}</h2>
+        <p class="doctype">${safe(displayDocumentType)}</p>
+        <div class="fields">${fieldsHtml}<div class="field wide"><span>Residential address</span><strong>${safe(record.address)}</strong></div></div>
+      </div>
+    </section>
+    <section class="verify">
+      <div class="verify-main">
+        <h3>Verification result</h3>
+        <div class="result tone-${tone}"><strong>${safe(outcome.title)}</strong><span>${safe(outcome.message)}</span></div>
+        <div class="meta">
+          <div><span>Outcome</span><strong>${safe(outcomeWord)}</strong></div>
+          <div><span>Reference checked</span><strong>${safe(id)}</strong></div>
+          <div><span>Verification reference</span><strong>${safe(verifyRef)}</strong></div>
+          <div><span>Date of verification</span><strong>${safe(checkedDate)}</strong></div>
+        </div>
+      </div>
+      <div class="qr">
+        <img src="${safe(qrUrl)}" alt="Verification QR code">
+        <strong>Scan to verify</strong>
+        <span>${safe(verificationUrl)}</span>
+      </div>
+    </section>
+    <section class="sign">
+      <div class="signature">
+        <svg viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div><strong>Authorised Signatory</strong><span>Verification Officer · SBD Solutions Verification Service</span><em>Signed on ${safe(checkedDate)}</em></div>
+      </div>
+      <div class="seal">${sealSvg(tone, 124)}</div>
+    </section>
+    <footer class="notice">
+      <p><strong>Important notice.</strong> This is an independent verification record issued by SBD Solutions Verification Service. It is not a government-issued identity document, passport, visa or immigration document, and it does not replace one. It confirms only the status of the record held in the SBD Solutions verification database at the time of checking.</p>
+      <div class="strip">For verification reference only · Not a government document</div>
+    </footer>`;
+  const cardHtml=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Document Verification Record ${safe(verifyRef)} — SBD Solutions Verification Service</title><style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:Inter,"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#10233d;background:#e9eef3}
+  .toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 22px;background:#0b1728;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .toolbar-brand{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:900;letter-spacing:.14em;text-transform:uppercase}
+  .toolbar-brand svg{width:26px;height:26px;color:#fff}
+  .toolbar-brand div span{display:block;font-weight:600;font-size:9px;letter-spacing:.16em;color:#d9bd7e;margin-top:2px}
+  .toolbar-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .toolbar button{border:1px solid rgba(255,255,255,.28);border-radius:8px;padding:9px 13px;background:transparent;color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .toolbar button.active{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}
+  .toolbar button.primary{background:#0d7c79;border-color:#0d7c79}
+  .sheet{display:flex;justify-content:center;padding:26px 14px 46px}
+  .view{display:none;width:100%}
+  body[data-view="a4"] .view-a4{display:flex;justify-content:center}
+  body[data-view="card"] .view-card{display:flex;justify-content:center}
+  .paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:210mm;min-height:296mm;padding:13mm 15mm 11mm;box-shadow:0 20px 60px rgba(11,23,40,.18)}
+  .paper:before{content:"";position:absolute;inset:6mm;border:1px solid rgba(11,23,40,.16);pointer-events:none;z-index:2}
+  .watermark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;overflow:hidden;font-size:88px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:rgba(11,23,40,.04);transform:rotate(-28deg);white-space:nowrap}
+  .paper>*:not(.watermark),.card-paper>*:not(.watermark){position:relative;z-index:1}
+  .letterhead{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:10px;border-bottom:3px double #0b1728}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .mark{color:#0b1728;display:grid;place-items:center;flex:0 0 auto}
+  .mark svg{display:block}
+  .brand strong{display:block;font-size:20px;font-weight:900;letter-spacing:.14em;line-height:1.05}
+  .brand span:not(.mark){display:block;font-size:10px;font-weight:800;letter-spacing:.26em;color:#0d7c79;margin-top:4px}
+  .brand small{display:block;font-size:9px;color:#6b7a8c;letter-spacing:.06em;margin-top:4px}
+  .ref{text-align:right;line-height:1.4}
+  .ref span{display:block;font-size:8px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7a8c}
+  .ref strong{display:block;font-size:14px;font-weight:900;letter-spacing:.04em;margin:2px 0 4px;font-variant-numeric:tabular-nums}
+  .ref b{font-weight:800}
+  .band{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:15px 20px;background:linear-gradient(120deg,#0b1728 0%,#123247 55%,#0d5d63 100%);color:#fff}
+  .kicker{display:block;font-size:8px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#d9bd7e;margin-bottom:4px}
+  .band h1{margin:0;font-size:23px;font-weight:900;letter-spacing:-.01em;line-height:1.1;color:#fff}
+  .band p{margin:4px 0 0;font-size:10px;color:rgba(255,255,255,.72)}
+  .stamp{flex:0 0 auto;border:2px solid currentColor;border-radius:7px;padding:9px 14px;font-size:13px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;transform:rotate(-4deg);line-height:1.1;text-align:center;max-width:34%}
+  .stamp.tone-valid{color:#8fe0d4;background:rgba(13,124,121,.18)}
+  .stamp.tone-expired{color:#ffd58a;background:rgba(154,92,0,.22)}
+  .stamp.tone-invalid{color:#ffb4ad;background:rgba(161,43,43,.24)}
+  .subject{display:grid;grid-template-columns:38mm minmax(0,1fr);gap:9mm;margin-top:12px;align-items:start}
+  .photo{width:36mm;height:44mm;border:1px solid #c8d4df;border-radius:3mm;overflow:hidden;background:#eef2f7;display:grid;place-items:center}
+  .photo-img{width:100%;height:100%;object-fit:cover;display:block}
+  .photo-fallback{font-size:30px;font-weight:900;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#15324e,#0b1728)}
+  .subject-main .label{display:block;font-size:8px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#6b7a8c}
+  .subject-main h2{margin:3px 0 3px;font-size:25px;font-weight:900;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+  .doctype{margin:0 0 12px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0d7c79}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
+  .field{padding:6px 9px;border:1px solid #e6ecf2;border-radius:5px;background:#fafbfd;min-width:0}
+  .field.wide{grid-column:1/-1}
+  .field span{display:block;font-size:7.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#73839a}
+  .field strong{display:block;font-size:11.5px;font-weight:800;margin-top:2px;color:#1b2c44;overflow-wrap:anywhere;line-height:1.35}
+  .verify{display:grid;grid-template-columns:minmax(0,1fr) 46mm;gap:9mm;margin-top:12px;padding-top:11px;border-top:1px solid #dbe3eb}
+  .verify-main h3{margin:0 0 8px;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#0b1728}
+  .result{padding:10px 12px;border-radius:6px;border:1px solid}
+  .result.tone-valid{background:#f3faf6;border-color:#cfe8db}
+  .result.tone-expired{background:#fffaf0;border-color:#f0dfbd}
+  .result.tone-invalid{background:#fff6f5;border-color:#f0d0cc}
+  .result strong{display:block;font-size:12.5px;font-weight:900}
+  .result.tone-valid strong{color:#156b45}.result.tone-expired strong{color:#8a5a14}.result.tone-invalid strong{color:#9b2117}
+  .result span{display:block;font-size:10px;line-height:1.5;color:#4f6074;margin-top:2px}
+  .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px}
+  .meta div{display:flex;justify-content:space-between;gap:10px;padding:6px 9px;border:1px solid #e6ecf2;border-radius:5px;background:#fafbfd;min-width:0}
+  .meta span{font-size:7.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#73839a}
+  .meta strong{font-size:10.5px;font-weight:800;text-align:right;overflow-wrap:anywhere}
+  .qr{text-align:center;border:1px solid #dbe3eb;border-radius:6px;padding:10px;background:#fafbfd}
+  .qr img{width:36mm;height:36mm;object-fit:contain;background:#fff;border:1px solid #e1e8ef;border-radius:4px;padding:4px;display:block;margin:0 auto}
+  .qr strong{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-top:7px}
+  .qr span{display:block;font-size:8px;color:#075c5a;overflow-wrap:anywhere;line-height:1.4;margin-top:3px}
+  .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:16px}
+  .signature{display:flex;align-items:flex-end;gap:10px;min-width:0}
+  .signature svg{width:52mm;height:16mm;color:#14304a;flex:0 0 52mm}
+  .signature strong{display:block;font-size:11px;font-weight:900}
+  .signature span{display:block;font-size:9px;color:#5b6b7d;margin-top:2px;line-height:1.4}
+  .signature em{display:block;font-style:normal;font-size:9px;color:#5b6b7d;margin-top:2px}
+  .seal{width:32mm;height:32mm;flex:0 0 32mm}
+  .seal svg{width:100%;height:100%;display:block}
+  .notice{margin-top:12px;padding-top:10px;border-top:1px solid #dbe3eb;font-size:8.5px;line-height:1.6;color:#5b6b7d}
+  .notice p{margin:0}
+  .notice strong{color:#33465c}
+  .strip{margin-top:10px;padding:7px 10px;border:1px solid #dbe3eb;background:#f8fafc;text-align:center;font-size:8px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#47596e}
+  .card-paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:185mm;padding:8mm 9mm 7mm;border:1px solid #c8d4df;border-radius:3mm;box-shadow:0 18px 50px rgba(11,23,40,.14)}
+  .view-card .watermark{font-size:52px}
+  .view-card .letterhead{padding-bottom:8px}
+  .view-card .brand strong{font-size:15px}
+  .view-card .brand span:not(.mark){font-size:8px}
+  .view-card .brand small{display:none}
+  .view-card .mark svg{width:32px;height:32px}
+  .view-card .ref strong{font-size:11px}
+  .view-card .band{margin-top:8px;padding:9px 12px}
+  .view-card .band h1{font-size:16px}
+  .view-card .band p{font-size:8.5px}
+  .view-card .kicker{font-size:7px}
+  .view-card .stamp{font-size:10px;padding:6px 9px}
+  .view-card .subject{grid-template-columns:25mm minmax(0,1fr);gap:6mm;margin-top:10px}
+  .view-card .photo{width:24mm;height:30mm}
+  .view-card .subject-main h2{font-size:18px}
+  .view-card .doctype{font-size:9px;margin-bottom:8px}
+  .view-card .fields{grid-template-columns:1fr 1fr 1fr;gap:4px 7px}
+  .view-card .field{padding:4px 6px}
+  .view-card .field span{font-size:6.5px}
+  .view-card .field strong{font-size:9.5px}
+  .view-card .field.wide{grid-column:1/-1}
+  .view-card .verify{grid-template-columns:minmax(0,1fr) 32mm;gap:6mm;margin-top:10px;padding-top:9px}
+  .view-card .verify-main h3{font-size:9px;margin-bottom:6px}
+  .view-card .result{padding:7px 9px}
+  .view-card .result strong{font-size:10.5px}
+  .view-card .result span{font-size:8.5px}
+  .view-card .meta{gap:4px 7px;margin-top:7px}
+  .view-card .meta div{padding:4px 6px}
+  .view-card .meta span{font-size:6.5px}
+  .view-card .meta strong{font-size:8.5px}
+  .view-card .qr{padding:7px}
+  .view-card .qr img{width:26mm;height:26mm}
+  .view-card .qr strong{font-size:8px;margin-top:4px}
+  .view-card .qr span{font-size:7px}
+  .view-card .sign{margin-top:10px;gap:6mm}
+  .view-card .signature svg{width:38mm;height:12mm;flex-basis:38mm}
+  .view-card .signature strong{font-size:9px}
+  .view-card .signature span,.view-card .signature em{font-size:7.5px}
+  .view-card .seal{width:22mm;height:22mm;flex-basis:22mm}
+  .view-card .notice{margin-top:10px;padding-top:8px;font-size:7.5px}
+  .view-card .strip{margin-top:7px;padding:5px 8px;font-size:7px}
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:#fff}
+    .toolbar{display:none!important}
+    .sheet{padding:0;display:block}
+    .view{width:auto}
+    body[data-view="a4"] .view-a4{display:block}
+    body[data-view="card"] .view-card{display:block}
+    .paper{width:210mm;height:296mm;min-height:0;box-shadow:none;margin:0}
+    .card-paper{width:185mm;margin:10mm auto;box-shadow:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+  @media(max-width:760px){
+    .paper{width:100%;min-height:0;padding:22px 16px}
+    .paper:before{display:none}
+    .card-paper{width:100%;padding:18px 14px}
+    .letterhead,.band,.sign{flex-wrap:wrap}
+    .ref{text-align:left}
+    .subject{grid-template-columns:1fr}
+    .photo{width:30mm;height:37mm}
+    .verify{grid-template-columns:1fr}
+    .view-card .fields{grid-template-columns:1fr 1fr}
+    .watermark{font-size:44px}
+  }
+  </style></head><body data-view="a4">
+  <header class="toolbar">
+    <div class="toolbar-brand"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 3.5 40.5 9v14c0 10-6.4 18-16.5 21.5C13.9 41 7.5 33 7.5 23V9L24 3.5Z" fill="currentColor"/><text x="24" y="29" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="11" font-weight="900" fill="#0b1728">SBD</text></svg><div>SBD Solutions Verification Service<span>Independent verification record</span></div></div>
+    <div class="toolbar-actions">
+      <button type="button" data-set-view="a4">Full page (A4)</button>
+      <button type="button" data-set-view="card">Compact card</button>
+      <button type="button" class="primary" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </header>
+  <main class="sheet">
+    <section class="view view-a4"><div class="paper">${recordHtml}</div></section>
+    <section class="view view-card"><div class="card-paper">${recordHtml}</div></section>
+  </main>
+  <script>
+  (function(){
+    function setView(view){
+      document.body.setAttribute("data-view",view);
+      document.querySelectorAll("[data-set-view]").forEach(function(button){
+        button.classList.toggle("active",button.getAttribute("data-set-view")===view);
+      });
+    }
+    document.querySelectorAll("[data-set-view]").forEach(function(button){
+      button.addEventListener("click",function(){setView(button.getAttribute("data-set-view"));});
+    });
+    var requested=new URLSearchParams(window.location.search).get("view");
+    setView(requested==="card" ? "card" : "a4");
+  })();
+  </script></body></html>`;
   const blob=new Blob([cardHtml],{type:"text/html;charset=utf-8"});
-  const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`verification-credential-${id||"record"}.html`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download=`verification-record-${id||"record"}.html`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
 async function fetchJson(path, options={}){
@@ -175,9 +475,13 @@ async function lookup(){
   if(els.lookupBtn) els.lookupBtn.disabled=true; setText(els.cameraNote,"Checking record…");
   try{
     const record=await fetchRecord(code);
-    showResult(record);
-    setText(els.cameraNote, record ? "Record verified successfully." : "No approved record was found for that reference.");
-  }catch(error){ showResult(null); setText(els.cameraNote,error.message); }
+    showResult(record, !record);
+    setText(els.cameraNote, record ? "Record verified successfully." : "No record was found for that document number.");
+  }catch(error){
+    showResult(null);
+    setEmptyState("Verification unavailable", error.message);
+    setText(els.cameraNote,error.message);
+  }
   finally{ if(els.lookupBtn) els.lookupBtn.disabled=false; }
 }
 async function loadClient(){
@@ -193,7 +497,7 @@ function initClientLookup(){
   els.lookupBtn?.addEventListener("click",lookup);
   els.scanInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();lookup();}});
   els.scanInput.addEventListener("input",updateClear);
-  els.clearInput?.addEventListener("click",()=>{els.scanInput.value="";updateClear();els.scanInput.focus();showResult(null);setText(els.cameraNote,"Enter a reference to begin.");});
+  els.clearInput?.addEventListener("click",()=>{els.scanInput.value="";updateClear();els.scanInput.focus();showResult(null);setText(els.cameraNote,"Enter a document number to begin.");});
   els.cameraBtn?.addEventListener("click",()=>{document.querySelector(".scanner-panel")?.scrollIntoView({behavior:"smooth",block:"center"});startCamera();});
   els.startCameraBtn?.addEventListener("click",startCamera); els.stopCameraBtn?.addEventListener("click",stopCamera);
 }

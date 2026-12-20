@@ -1,6 +1,6 @@
-# VerifyID — secure record verification
+# SBD Solutions Verification Service
 
-A small Node.js/PostgreSQL application for creating approved identity records and letting clients verify a record by reference number, barcode, or QR code.
+An independent record verification service built on Node.js and PostgreSQL. The records office creates approved identity records, and clients verify a record by document number, barcode, or QR code and can download or print an independent verification record (compact card or full-page A4). This service is not a government or passport authority and does not issue identity documents.
 
 ## What was improved
 

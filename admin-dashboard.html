@@ -4,24 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1728" />
-  <title>VerifyID | Records Management</title>
+  <title>SBD Solutions Verification Service | Records Office</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
+  <script>try{var t=localStorage.getItem("sbd-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 </head>
 <body class="admin-page admin-dashboard-page">
   <header class="site-header">
-    <a class="brand" href="/admin.html" aria-label="VerifyID management sign-in">
-      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.3c0 4.6-2.9 8.1-7 9.7-4.1-1.6-7-5.1-7-9.7V6l7-3Z" stroke="currentColor" stroke-width="1.8"/><path d="m8.5 12 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span><strong>VerifyID</strong><small>Records management</small></span>
+    <a class="brand" href="/admin.html" aria-label="SBD Solutions Verification Service records office">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path d="M24 3.5 40.5 9v14c0 10-6.4 18-16.5 21.5C13.9 41 7.5 33 7.5 23V9L24 3.5Z" fill="currentColor"/><path d="M24 8.4 35.6 12.2V23c0 7.6-4.6 13.6-11.6 16.7C17 36.6 12.4 30.6 12.4 23V12.2L24 8.4Z" fill="none" stroke="#fff" stroke-width="1.3" opacity=".8"/><text x="24" y="27.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="9.5" font-weight="900" fill="#fff">SBD</text></svg></span>
+      <span class="brand-text"><strong>SBD Solutions</strong><small>Verification Service · Records office</small></span>
     </a>
-    <div class="dashboard-actions"><span class="dashboard-status">Authenticated</span><button class="header-link header-button" id="logoutBtn" type="button">Sign out</button></div>
+    <div class="header-actions dashboard-actions">
+      <span class="dashboard-status">Authenticated</span>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">Dark mode</button>
+      <button class="header-link header-button" id="logoutBtn" type="button">Sign out</button>
+    </div>
   </header>
 
   <main class="admin-main dashboard-main">
     <div class="dashboard-heading">
-      <div><span class="eyebrow">Secure workspace</span><h1>Verification records</h1><p>Create, review and manage approved verification records.</p></div>
+      <div><span class="eyebrow">Records office · Secure workspace</span><h1>Verification records</h1><p>Create, review and issue independent verification records for SBD Solutions Verification Service.</p></div>
       <span class="secure-label">Restricted access</span>
     </div>
     <p class="form-status dashboard-status-note" id="authNote" aria-live="polite">Loading your secure workspace…</p>
@@ -53,13 +58,71 @@
       </section>
 
       <section class="panel admin-preview-panel">
-        <div class="panel-head"><div><span class="section-label">Issued verification</span><h2>Client verification card</h2></div><span class="secure-label">Preview</span></div>
-        <div class="issued-card">
-          <div class="issued-top"><div class="identity-person"><img class="profile-photo hidden" id="previewPhoto" alt="Person" /><div class="avatar" id="previewAvatar">ID</div><div><h3 id="previewName">—</h3><p id="previewRole">—</p></div></div><span class="badge" id="previewStatus">Approved</span></div>
-          <div class="barcode" id="barcodePreview"></div>
-          <div class="detail-grid compact"><div><span>Reference</span><strong id="previewId">—</strong></div><div><span>Country</span><strong id="previewCountry">—</strong></div><div><span>Expiry</span><strong id="previewExpiry">—</strong></div></div>
-          <div class="share-block"><div><strong>Public verification QR</strong><span>Share this code or link with the client.</span></div><img id="shareQr" class="share-qr" alt="Public verification QR code" /><a id="shareLink" class="share-link" href="/">—</a></div>
-        </div>
+        <div class="panel-head"><div><span class="section-label">Issued verification</span><h2>Verification document preview</h2></div><span class="secure-label">Preview</span></div>
+        <article class="issued-card doc doc-preview" id="adminPreviewDoc">
+          <div class="doc-watermark" aria-hidden="true">SBD VERIFICATION</div>
+          <header class="doc-letterhead">
+            <div class="doc-brand">
+              <span class="doc-mark" id="previewMark" aria-hidden="true"></span>
+              <div><strong>SBD Solutions</strong><span>Verification Service</span></div>
+            </div>
+            <div class="doc-ref">
+              <span>Verification reference</span>
+              <strong id="previewRef">—</strong>
+              <span>Checked on <b id="previewVerifiedDate">—</b></span>
+            </div>
+          </header>
+          <div class="doc-band">
+            <div>
+              <span class="doc-kicker">Independent verification record</span>
+              <h3>Document Verification Record</h3>
+              <p>Issued for verification reference only</p>
+            </div>
+            <span class="badge" id="previewStatus">Approved</span>
+          </div>
+          <div class="doc-body">
+            <div class="doc-photo-col">
+              <div class="photo-box">
+                <img class="profile-photo hidden" id="previewPhoto" alt="Person" />
+                <div class="avatar" id="previewAvatar">ID</div>
+              </div>
+              <div class="doc-seal" id="previewSeal" aria-hidden="true"></div>
+            </div>
+            <div class="doc-main">
+              <div class="doc-identity">
+                <div><span class="doc-label">Record holder</span><h3 id="previewName">—</h3><p id="previewRole">—</p></div>
+                <span class="doc-stamp" id="previewStamp">—</span>
+              </div>
+              <div class="detail-grid compact doc-fields">
+                <div><span>Document number</span><strong id="previewId">—</strong></div>
+                <div><span>Issuing country</span><strong id="previewCountry">—</strong></div>
+                <div><span>Date of birth</span><strong id="previewDob">—</strong></div>
+                <div><span>Sex</span><strong id="previewSex">—</strong></div>
+                <div><span>Date of issue</span><strong id="previewIssue">—</strong></div>
+                <div><span>Expiry date</span><strong id="previewExpiry">—</strong></div>
+                <div class="wide"><span>Issuing authority</span><strong id="previewAuthority">—</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="doc-codes">
+            <div class="barcode" id="barcodePreview"></div>
+            <div class="qr-block">
+              <img id="shareQr" class="doc-qr share-qr" alt="Public verification QR code" />
+              <span class="qr-title">Scan to verify</span>
+              <a id="shareLink" class="qr-link share-link" href="/">—</a>
+            </div>
+          </div>
+          <div class="doc-footer-row">
+            <div class="doc-signature">
+              <svg class="signature" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              <div><strong>Authorised Signatory</strong><span>Verification Officer · SBD Solutions Verification Service</span></div>
+            </div>
+            <div class="doc-notice">
+              <strong>Important notice.</strong> Independent verification record. Not a government-issued document.
+              <span>For verification reference only</span>
+            </div>
+          </div>
+        </article>
       </section>
 
       <section class="panel table-panel">
@@ -68,7 +131,7 @@
       </section>
     </div>
   </main>
-  <footer class="site-footer"><span>VerifyID Records Management</span><span>Restricted access</span></footer>
-  <script src="/client.js"></script>
+  <footer class="site-footer"><span>SBD Solutions Verification Service · Records Office</span><span>Restricted access</span></footer>
+  <script src="/client.js?v=20261220-official"></script>
 </body>
 </html>

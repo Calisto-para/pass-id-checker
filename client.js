@@ -100,6 +100,81 @@ function sealSvg(tone, size=104){
   return `<svg viewBox="0 0 120 120" width="${size}" height="${size}" fill="none" aria-hidden="true"><defs><path id="${arc}" d="M60 60 m-44 0 a44 44 0 1 1 88 0 a44 44 0 1 1 -88 0"/></defs><circle cx="60" cy="60" r="57" stroke="${color}" stroke-width="3"/><circle cx="60" cy="60" r="50" stroke="${color}" stroke-width="1"/><circle cx="60" cy="60" r="31" stroke="${color}" stroke-width="1" stroke-dasharray="2.5 3"/><text font-family="Inter,Arial,sans-serif" font-size="7.6" font-weight="800" letter-spacing=".9" fill="${color}"><textPath href="#${arc}" startOffset="50%" text-anchor="middle">PASS ID CHECKER · VERIFICATION RECORD ·</textPath></text><text x="60" y="58" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="12" font-weight="900" fill="${color}">${word}</text><text x="60" y="71" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-size="6" font-weight="800" letter-spacing="1" fill="${color}">PASS ID CHECKER</text></svg>`;
 }
 
+// Detailed security-paper background: layered guilloche waves, a globe with a
+// full latitude/longitude grid and rosette medallions. It is inline SVG so it
+// prints as vector art and stays crisp on the A4 page, compact card and screen.
+let securityPaperSequence=0;
+function securityPaperSvg(){
+  const n=++securityPaperSequence;
+  const pid=s=>`pic-sp-${s}-${n}`;
+  const link=s=>`url(#${pid(s)})`;
+  const waves=[];
+  for(let i=0;i<16;i++){
+    const b=5+i*5.2;
+    waves.push(`<path d="M0 ${b.toFixed(1)} C18 ${(b-5).toFixed(1)} 36 ${(b+5).toFixed(1)} 54 ${b.toFixed(1)} S84 ${(b-5).toFixed(1)} 102 ${b.toFixed(1)} S112 ${(b+2).toFixed(1)} 120 ${b.toFixed(1)}"/>`);
+  }
+  for(let i=0;i<10;i++){
+    const x=6+i*12;
+    waves.push(`<path d="M${x} 0 C${x+4} 18 ${x-4} 36 ${x} 54 S${x+4} 72 ${x} 84"/>`);
+  }
+  const crossWaves=[];
+  for(let i=0;i<10;i++){
+    const b=4+i*8.4;
+    crossWaves.push(`<path d="M0 ${b.toFixed(1)} C20 ${(b+6).toFixed(1)} 40 ${(b-6).toFixed(1)} 60 ${b.toFixed(1)} S100 ${(b+6).toFixed(1)} 120 ${b.toFixed(1)}"/>`);
+  }
+  const petals=Array.from({length:24},(_,i)=>`<ellipse rx="66" ry="17" transform="rotate(${i*15})"/>`).join("");
+  const innerPetals=Array.from({length:12},(_,i)=>`<ellipse rx="42" ry="10.5" transform="rotate(${i*30+15})"/>`).join("");
+  const petalTicks=Array.from({length:48},(_,i)=>`<path d="M0 -79V-74" transform="rotate(${i*7.5})"/>`).join("");
+  const latitudes=[[104,18],[104,36],[104,56],[104,78],[104,94]].map(([rx,ry])=>`<ellipse rx="${rx}" ry="${ry}"/>`).join("");
+  const meridians=[[22,104],[46,104],[70,104],[90,104]].map(([rx,ry])=>`<ellipse rx="${rx}" ry="${ry}"/>`).join("");
+  const globeTicks=Array.from({length:60},(_,i)=>`<path d="M0 -110V-105" transform="rotate(${i*6})"/>`).join("");
+  const innerStar=Array.from({length:16},(_,i)=>`<path d="M0 -44L6 0L0 44L-6 0Z" transform="rotate(${i*22.5})"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 794 1119" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="${pid("tint")}" cx="50%" cy="38%" r="78%"><stop offset="0%" stop-color="#0d7c79" stop-opacity=".012"/><stop offset="62%" stop-color="#0d7c79" stop-opacity=".035"/><stop offset="100%" stop-color="#16385a" stop-opacity=".075"/></radialGradient>
+    <pattern id="${pid("waves")}" width="120" height="84" patternUnits="userSpaceOnUse"><g fill="none" stroke="#0b686d" stroke-width=".42" stroke-opacity=".15" stroke-linecap="round">${waves.join("")}</g></pattern>
+    <pattern id="${pid("cross")}" width="120" height="84" patternUnits="userSpaceOnUse" patternTransform="rotate(11)"><g fill="none" stroke="#0a5f78" stroke-width=".4" stroke-opacity=".1" stroke-linecap="round">${crossWaves.join("")}</g></pattern>
+    <pattern id="${pid("rosette")}" width="176" height="176" patternUnits="userSpaceOnUse">
+      <g transform="translate(88 88)" fill="none" stroke="#0b616b" stroke-width=".5" stroke-opacity=".14">
+        <circle r="80"/><circle r="77" stroke-dasharray="1.2 2.6"/><circle r="70"/><circle r="52"/><circle r="30" stroke-dasharray="2 2.2"/><circle r="13"/><circle r="5.5"/>
+        ${petals}${innerPetals}${petalTicks}
+        <path d="M-88 0H88M0 -88V88" stroke-dasharray="1.4 3"/>
+      </g>
+    </pattern>
+    <pattern id="${pid("globe")}" width="286" height="286" patternUnits="userSpaceOnUse">
+      <g transform="translate(143 143)" fill="none" stroke="#123a5e" stroke-width=".5" stroke-opacity=".14">
+        <circle r="104"/><circle r="99" stroke-dasharray="1.4 3"/><circle r="72"/>
+        ${latitudes}${meridians}${globeTicks}${innerStar}
+        <path d="M-114 0H114M0 -114V114" stroke-dasharray="1.2 3.2"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="794" height="1119" fill="#ffffff"/>
+  <rect width="794" height="1119" fill="${link("tint")}"/>
+  <rect x="-120" y="-100" width="1400" height="1600" fill="${link("globe")}" transform="translate(46 18)"/>
+  <rect x="-120" y="-100" width="1400" height="1600" fill="${link("rosette")}" transform="translate(24 22)"/>
+  <rect x="-120" y="-100" width="1400" height="1600" fill="${link("waves")}"/>
+  <rect x="-120" y="-100" width="1400" height="1600" fill="${link("cross")}"/>
+  </svg>`;
+}
+// Ornate neutral document frame with corner rosettes and a microprint border.
+function frameMarkup(){
+  const corner=pos=>`<svg class="frame-corner ${pos}" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="#0b5f68" stroke-linecap="round"><path d="M2 62V20C2 9 9 2 20 2H62" stroke-width="2.6"/><path d="M8 62V22C8 13 13 8 22 8H62" stroke-width=".9"/><path d="M14 46V24C14 18 18 14 24 14H46" stroke-width=".8" stroke-dasharray="1.6 2.4"/><circle cx="20" cy="20" r="11" stroke-width="1"/><circle cx="20" cy="20" r="8" stroke-width=".7" stroke-dasharray="1.2 2"/><g stroke-width=".55">${Array.from({length:8},(_,i)=>`<ellipse cx="20" cy="20" rx="11" ry="3.2" transform="rotate(${i*22.5} 20 20)"/>`).join("")}</g><circle cx="20" cy="20" r="2.4" fill="#0b5f68" stroke="none"/></g></svg>`;
+  const micro="PASS ID CHECKER · VERIFICATION RECORD · SECURITY PAPER · ".repeat(3);
+  const strip=side=>`<span class="frame-micro ${side}" aria-hidden="true"><svg viewBox="0 0 600 8" preserveAspectRatio="none"><text x="0" y="6.3" font-family="Arial,Helvetica,sans-serif" font-size="4.8" font-weight="700" letter-spacing=".5" fill="#0b5f68" fill-opacity=".62" textLength="594" lengthAdjust="spacing">${micro}</text></svg></span>`;
+  return `${corner("tl")}${corner("tr")}${corner("bl")}${corner("br")}${strip("top")}${strip("bottom")}`;
+}
+// Guilloche rosette that sits behind the verification seal.
+function sealRosetteMarkup(){
+  const petals=Array.from({length:28},(_,i)=>`<ellipse cx="100" cy="100" rx="92" ry="22" transform="rotate(${i*(360/28)} 100 100)"/>`).join("");
+  const inner=Array.from({length:14},(_,i)=>`<ellipse cx="100" cy="100" rx="62" ry="15" transform="rotate(${i*(360/14)+8} 100 100)"/>`).join("");
+  return `<svg class="seal-rosette-svg" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#0b6b70" stroke-width=".9" stroke-opacity=".42"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="92" stroke-dasharray="1.6 3"/><circle cx="100" cy="100" r="70"/><circle cx="100" cy="100" r="42" stroke-dasharray="2 3"/>${petals}${inner}<circle cx="100" cy="100" r="8"/></g></svg>`;
+}
+function initSecurityPaper(){
+  document.querySelectorAll(".doc-watermark").forEach(el=>{ if(el.dataset.securityPaper) return; el.innerHTML=securityPaperSvg(); el.dataset.securityPaper="1"; });
+  document.querySelectorAll(".doc-frame").forEach(el=>{ if(el.dataset.securityPaper) return; el.innerHTML=frameMarkup(); el.dataset.securityPaper="1"; });
+}
+
 function initThemeToggle(){
   const button=document.getElementById("themeToggle");
   if(!button) return;
@@ -110,6 +185,7 @@ function initThemeToggle(){
   button.addEventListener("click",()=>{ const next=current()==="dark" ? "light" : "dark"; root.dataset.theme=next; try{localStorage.setItem("pic-theme",next);}catch{} paint(); });
 }
 initThemeToggle();
+initSecurityPaper();
 
 function initials(name){
   return String(name||"").split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join("") || "ID";
@@ -179,7 +255,7 @@ function renderRecord(record){
   const lines=referenceLines(record, id, verifyRef, `${origin}/?id=${encodeURIComponent(id)}`);
   setText(els.previewMrzLine1, lines.line1); setText(els.previewMrzLine2, lines.line2);
   if(els.previewStamp){ els.previewStamp.textContent=outcome.label; els.previewStamp.className=`doc-stamp tone-${outcome.tone}`; }
-  if(els.previewSeal) els.previewSeal.innerHTML=sealSvg(outcome.tone, 84);
+  if(els.previewSeal) els.previewSeal.innerHTML=sealRosetteMarkup()+sealSvg(outcome.tone, 84);
   renderPhoto(els.previewPhoto,els.previewAvatar,record.photoUrl,record.fullName);
   renderSignature(els.previewSignatureImg, els.previewSignatureLine, record.signatureUrl);
   renderBarcode(els.barcodePreview,record.idNumber); renderQr(id);
@@ -234,7 +310,7 @@ function showResult(record, notFound=false){
   setText(els.resultVerifiedRef, verifyRef);
   setText(els.resultVerifiedDate, formatDate(todayUtc()));
   if(els.resultStamp){ els.resultStamp.textContent=outcome.label; els.resultStamp.className=`doc-stamp tone-${outcome.tone}`; }
-  if(els.resultSeal) els.resultSeal.innerHTML=sealSvg(outcome.tone, 104);
+  if(els.resultSeal) els.resultSeal.innerHTML=sealRosetteMarkup()+sealSvg(outcome.tone, 104);
   setText(els.resultAvatar, initials(record.fullName)); setText(els.resultName, record.fullName);
   setText(els.resultDocument, isIdCard ? "National ID Card" : record.documentType); setText(els.resultStatus, outcome.label);
   setText(els.resultSurname, names.surname || "—"); setText(els.resultGivenNames, names.givenNames || "—");
@@ -320,8 +396,9 @@ function downloadVerificationSummary(record){
   const lines=referenceLines(record, id, verifyRef, verificationUrl);
   const kicker=isIdCard ? "National ID Card record" : "Passport record";
   const typeCaption=isIdCard ? "National ID Card" : "Passport";
-  const recordHtml=`
-    <div class="watermark" aria-hidden="true"></div>
+  const recordHtml=(wm,fr)=>`
+    <div class="watermark" aria-hidden="true">${wm}</div>
+    <div class="doc-frame" aria-hidden="true">${fr}</div>
     <header class="letterhead">
       <div class="brand">
         <span class="mark">${brandMarkSvg(44)}</span>
@@ -372,7 +449,7 @@ function downloadVerificationSummary(record){
         ${signatureHtml}
         <div><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span><em>Signed on ${safe(checkedDate)}</em></div>
       </div>
-      <div class="seal">${sealSvg(tone, 124)}</div>
+      <div class="seal">${sealRosetteMarkup()}${sealSvg(tone, 124)}</div>
     </section>
     <footer class="notice">
       <p><strong>Important notice.</strong> This is a verification record issued by Pass ID Checker. It is not a government-issued identity document, passport, visa or immigration document, and it does not replace one. It confirms only the status of the record held in the Pass ID Checker database at the time of checking.</p>
@@ -396,9 +473,17 @@ function downloadVerificationSummary(record){
   body[data-view="a4"] .view-a4{display:flex;justify-content:center}
   body[data-view="card"] .view-card{display:flex;justify-content:center}
   .paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:210mm;min-height:296mm;padding:13mm 15mm 11mm;box-shadow:0 20px 60px rgba(11,23,40,.18)}
-  .paper:before{content:"";position:absolute;inset:6mm;border:1px solid rgba(11,23,40,.16);pointer-events:none;z-index:2}
-  .watermark{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='96' viewBox='0 0 170 96'%3E%3Cg fill='none' stroke='%230b1728' stroke-opacity='.075' stroke-width='.7'%3E%3Cpath d='M0 8 C21 0 42 16 63 8 S105 0 126 8 S158 16 170 8'/%3E%3Cpath d='M0 22 C21 14 42 30 63 22 S105 14 126 22 S158 30 170 22'/%3E%3Cpath d='M0 36 C21 28 42 44 63 36 S105 28 126 36 S158 44 170 36'/%3E%3Cpath d='M0 50 C21 42 42 58 63 50 S105 42 126 50 S158 58 170 50'/%3E%3Cpath d='M0 64 C21 56 42 72 63 64 S105 56 126 64 S158 72 170 64'/%3E%3Cpath d='M0 78 C21 70 42 86 63 78 S105 70 126 78 S158 86 170 78'/%3E%3C/g%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200' viewBox='0 0 200 200'%3E%3Cg fill='none' stroke='%230b1728' stroke-opacity='.09' stroke-width='1'%3E%3Ccircle cx='100' cy='100' r='74'/%3E%3Ccircle cx='100' cy='100' r='71' stroke-dasharray='2 3'/%3E%3Cellipse cx='100' cy='100' rx='74' ry='25'/%3E%3Cellipse cx='100' cy='100' rx='74' ry='49'/%3E%3Cellipse cx='100' cy='100' rx='29' ry='74'/%3E%3Cellipse cx='100' cy='100' rx='53' ry='74'/%3E%3Cpath d='M26 100h148M100 26v148'/%3E%3C/g%3E%3C/svg%3E");background-size:170px 96px,200px 200px;background-position:0 0,30px 20px;background-repeat:repeat,repeat}
-  .paper>*:not(.watermark),.card-paper>*:not(.watermark){position:relative;z-index:1}
+  .watermark{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;background:#fff}
+  .watermark svg{display:block;width:100%;height:100%}
+  .doc-frame{position:absolute;inset:6mm;pointer-events:none;z-index:0;border:1.4px solid rgba(11,95,104,.55);border-radius:2px}
+  .doc-frame:before{content:"";position:absolute;inset:3px;border:1px solid rgba(11,95,104,.32);border-radius:1px}
+  .frame-corner{position:absolute;width:42px;height:42px;display:block;opacity:.72}
+  .frame-corner.tl{top:-4px;left:-4px}.frame-corner.tr{top:-4px;right:-4px;transform:scaleX(-1)}
+  .frame-corner.bl{bottom:-4px;left:-4px;transform:scaleY(-1)}.frame-corner.br{bottom:-4px;right:-4px;transform:scale(-1,-1)}
+  .frame-micro{position:absolute;left:44px;right:44px;height:7px;display:block;overflow:hidden;opacity:.72}
+  .frame-micro svg{display:block;width:100%;height:100%}
+  .frame-micro.top{top:2px}.frame-micro.bottom{bottom:2px}
+  .paper>*:not(.watermark):not(.doc-frame),.card-paper>*:not(.watermark):not(.doc-frame){position:relative;z-index:1}
   .letterhead{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:10px;border-bottom:3px double #0b1728}
   .brand{display:flex;align-items:center;gap:12px;min-width:0}
   .mark{color:#0b1728;display:grid;place-items:center;flex:0 0 auto}
@@ -410,7 +495,7 @@ function downloadVerificationSummary(record){
   .ref span{display:block;font-size:8px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#6b7a8c}
   .ref strong{display:block;font-size:14px;font-weight:900;letter-spacing:.04em;margin:2px 0 4px;font-variant-numeric:tabular-nums}
   .ref b{font-weight:800}
-  .band{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:15px 20px;background:linear-gradient(120deg,#0b1728 0%,#123247 55%,#0d5d63 100%);color:#fff}
+  .band{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px;padding:15px 20px;background:linear-gradient(120deg,#0b1728 0%,#123247 55%,#0d5d63 100%);color:#fff;box-shadow:inset 0 -2px 0 rgba(217,189,126,.55)}
   .kicker{display:block;font-size:8px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:#d9bd7e;margin-bottom:4px}
   .band h1{margin:0;font-size:23px;font-weight:900;letter-spacing:-.01em;line-height:1.1;color:#fff}
   .band p{margin:4px 0 0;font-size:10px;color:rgba(255,255,255,.72)}
@@ -420,7 +505,7 @@ function downloadVerificationSummary(record){
   .stamp.tone-invalid{color:#ffb4ad;background:rgba(161,43,43,.24)}
   .subject{display:grid;grid-template-columns:38mm minmax(0,1fr);gap:8mm;margin-top:10px;align-items:start}
   .photo-col{display:flex;flex-direction:column;align-items:center;gap:4px}
-  .photo{width:36mm;height:44mm;border:1px solid #c8d4df;border-radius:3mm;overflow:hidden;background:#eef2f7;display:grid;place-items:center}
+  .photo{width:36mm;height:44mm;border:2px solid #fff;border-radius:2mm;overflow:hidden;background:#eef2f7;display:grid;place-items:center;box-shadow:0 0 0 1px #b3c4d1,0 0 0 2.6mm #fff,0 0 0 3.2mm rgba(11,95,104,.32)}
   .photo-img{width:100%;height:100%;object-fit:cover;display:block}
   .photo-fallback{font-size:30px;font-weight:900;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#15324e,#0b1728)}
   .photo-caption{font-size:7.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0d7c79;text-align:center}
@@ -428,11 +513,11 @@ function downloadVerificationSummary(record){
   .subject-main h2{margin:2px 0 2px;font-size:23px;font-weight:900;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
   .doctype{margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0d7c79}
   .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 9px}
-  .pf-row{display:grid;grid-template-columns:27mm minmax(0,1fr);align-items:baseline;gap:7px;padding:4px 7px;border:1px solid #e6ecf2;border-radius:4px;background:#fafbfd;min-width:0}
+  .pf-row{display:grid;grid-template-columns:27mm minmax(0,1fr);align-items:baseline;gap:7px;padding:4px 7px;border:1px solid rgba(11,95,104,.2);border-left:2px solid rgba(13,124,121,.55);border-radius:4px;background:rgba(255,255,255,.88);min-width:0;box-shadow:0 1px 0 rgba(11,23,40,.03)}
   .pf-row.pf-wide{grid-column:1/-1}
   .pf-row>span{font-size:7px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#73839a;line-height:1.3}
   .pf-row>strong{font-size:10.5px;font-weight:800;color:#1b2c44;overflow-wrap:anywhere;line-height:1.3;font-variant-numeric:tabular-nums}
-  .verify{display:grid;grid-template-columns:minmax(0,1fr) 46mm;gap:9mm;margin-top:12px;padding-top:11px;border-top:1px solid #dbe3eb}
+  .verify{display:grid;grid-template-columns:minmax(0,1fr) 46mm;gap:9mm;margin-top:12px;padding-top:11px;border-top:3px double #d3dfe7}
   .verify-main h3{margin:0 0 8px;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#0b1728}
   .result{padding:10px 12px;border-radius:6px;border:1px solid}
   .result.tone-valid{background:#f3faf6;border-color:#cfe8db}
@@ -449,7 +534,7 @@ function downloadVerificationSummary(record){
   .qr img{width:36mm;height:36mm;object-fit:contain;background:#fff;border:1px solid #e1e8ef;border-radius:4px;padding:4px;display:block;margin:0 auto}
   .qr strong{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-top:7px}
   .qr span{display:block;font-size:8px;color:#075c5a;overflow-wrap:anywhere;line-height:1.4;margin-top:3px}
-  .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:16px}
+  .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:14px;padding:8px 10px 0;border-top:3px double #d3dfe7;background:rgba(249,252,252,.88)}
   .signature{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
   .signature-caption{display:block;font-size:7.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73839a;margin-bottom:1mm}
   .signature svg{width:52mm;height:16mm;color:#14304a;display:block}
@@ -457,15 +542,20 @@ function downloadVerificationSummary(record){
   .signature strong{display:block;font-size:11px;font-weight:900}
   .signature span{display:block;font-size:9px;color:#5b6b7d;margin-top:2px;line-height:1.4}
   .signature em{display:block;font-style:normal;font-size:9px;color:#5b6b7d;margin-top:2px}
-  .seal{width:32mm;height:32mm;flex:0 0 32mm}
+  .seal{width:32mm;height:32mm;flex:0 0 32mm;position:relative;display:grid;place-items:center}
   .seal svg{width:100%;height:100%;display:block}
+  .seal .seal-rosette-svg{position:absolute;inset:-24%;width:148%;height:148%;z-index:0;pointer-events:none}
+  .seal>svg:not(.seal-rosette-svg){position:relative;z-index:1}
   .notice{margin-top:12px;padding-top:10px;border-top:1px solid #dbe3eb;font-size:8.5px;line-height:1.6;color:#5b6b7d}
   .notice p{margin:0}
   .notice strong{color:#33465c}
   .strip{margin-top:8px;padding:6px 10px;border:1px solid #dbe3eb;background:#f8fafc;text-align:center;font-size:8px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#47596e}
-  .mrz{margin-top:8px;padding:6px 8px;border:1px solid #c9d5e0;background:#f4f7fa;border-radius:4px;font-family:"Courier New",Courier,monospace;font-size:7.5px;line-height:1.5;letter-spacing:.03em;color:#243b53;overflow-wrap:anywhere;font-weight:700}
+  .mrz{margin-top:8px;padding:6px 8px;border:1px solid rgba(11,95,104,.28);border-left:3px solid #0c5f6b;background:rgba(244,249,249,.92);border-radius:4px;font-family:"Courier New",Courier,monospace;font-size:7.5px;line-height:1.5;letter-spacing:.03em;color:#243b53;overflow-wrap:anywhere;font-weight:700;box-shadow:inset 0 0 0 1px #fff}
   .card-paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:185mm;padding:8mm 9mm 7mm;border:1px solid #c8d4df;border-radius:3mm;box-shadow:0 18px 50px rgba(11,23,40,.14)}
-  .view-card .watermark{font-size:52px}
+  .view-card .doc-frame{inset:4mm;border-width:1px}
+  .view-card .doc-frame:before{inset:2px}
+  .view-card .frame-corner{width:30px;height:30px}
+  .view-card .frame-micro{left:30px;right:30px;height:5px;opacity:.64}
   .view-card .letterhead{padding-bottom:8px}
   .view-card .brand strong{font-size:15px}
   .view-card .brand span:not(.mark){font-size:8px}
@@ -478,7 +568,7 @@ function downloadVerificationSummary(record){
   .view-card .kicker{font-size:7px}
   .view-card .stamp{font-size:10px;padding:6px 9px}
   .view-card .subject{grid-template-columns:24mm minmax(0,1fr);gap:5mm;margin-top:8px}
-  .view-card .photo{width:22mm;height:28mm}
+  .view-card .photo{width:22mm;height:28mm;box-shadow:0 0 0 1px #b3c4d1,0 0 0 1.4mm #fff,0 0 0 1.8mm rgba(11,95,104,.3)}
   .view-card .photo-caption{font-size:6.5px}
   .view-card .subject-main h2{font-size:16px}
   .view-card .doctype{font-size:8.5px;margin-bottom:6px}
@@ -523,8 +613,10 @@ function downloadVerificationSummary(record){
   }
   @media(max-width:760px){
     .paper{width:100%;min-height:0;padding:22px 16px}
-    .paper:before{display:none}
     .card-paper{width:100%;padding:18px 14px}
+    .paper .doc-frame,.card-paper .doc-frame{inset:8px;border-width:1px}
+    .paper .frame-corner,.card-paper .frame-corner{width:26px;height:26px}
+    .paper .frame-micro,.card-paper .frame-micro{left:26px;right:26px;height:4.5px}
     .letterhead,.band,.sign{flex-wrap:wrap}
     .ref{text-align:left}
     .subject{grid-template-columns:1fr}
@@ -532,7 +624,7 @@ function downloadVerificationSummary(record){
     .verify{grid-template-columns:1fr}
     .pf-grid{grid-template-columns:1fr}
     .pf-row{grid-template-columns:30mm minmax(0,1fr)}
-    .watermark{background-size:140px 80px,170px 170px,140px 80px,170px 170px}
+    .paper .photo,.card-paper .photo{width:30mm;height:37mm}
   }
   </style></head><body data-view="a4">
   <header class="toolbar">
@@ -544,8 +636,8 @@ function downloadVerificationSummary(record){
     </div>
   </header>
   <main class="sheet">
-    <section class="view view-a4"><div class="paper ${isIdCard ? "is-nid" : "is-passport"}">${recordHtml}</div></section>
-    <section class="view view-card"><div class="card-paper ${isIdCard ? "is-nid" : "is-passport"}">${recordHtml}</div></section>
+    <section class="view view-a4"><div class="paper ${isIdCard ? "is-nid" : "is-passport"}">${recordHtml(securityPaperSvg(),frameMarkup())}</div></section>
+    <section class="view view-card"><div class="card-paper ${isIdCard ? "is-nid" : "is-passport"}">${recordHtml(securityPaperSvg(),frameMarkup())}</div></section>
   </main>
   <script>
   (function(){

@@ -186,7 +186,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0
 .pf-row{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:baseline;gap:8px;padding:5px 9px;border:1px solid rgba(11,95,104,.2);border-left:2px solid rgba(13,124,121,.55);background:rgba(255,255,255,.88);border-radius:4px;min-width:0;box-shadow:0 1px 0 rgba(11,23,40,.03)}
 .pf-row.pf-wide{grid-column:1/-1}
 .pf-row>span{font-size:8px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#73839a;line-height:1.3}
-.pf-row>strong{font-size:11px;font-weight:800;color:#1b2c44;overflow-wrap:anywhere;line-height:1.35;font-variant-numeric:tabular-nums}
+.pf-row>strong{font-size:11px;font-weight:800;color:#1b2c44;overflow-wrap:break-word;word-break:normal;line-height:1.35;font-variant-numeric:tabular-nums}
 .is-nid .pf-passport-row{display:none}
 .doc-mrz{margin:0 20px 16px;padding:7px 10px;border:1px solid rgba(11,95,104,.28);border-left:3px solid #0c5f6b;border-radius:4px;background:rgba(244,249,249,.92);font-family:"Courier New",Courier,monospace;font-size:8px;font-weight:700;letter-spacing:.03em;line-height:1.5;color:#243b53;overflow-wrap:anywhere;box-shadow:inset 0 0 0 1px #fff}
 .doc-mrz>div{overflow-wrap:anywhere}
@@ -352,8 +352,9 @@ td{color:var(--ink)}
   .doc-stamp{font-size:9px;padding:5px 7px}
   .doc-fields,.doc-preview .detail-grid{grid-template-columns:1fr}
   .doc-fields .wide{grid-column:auto}
-  .pf-grid{grid-template-columns:1fr}
-  .pf-row{grid-template-columns:92px minmax(0,1fr);gap:6px}
+  .pf-grid{grid-template-columns:1fr;grid-auto-columns:minmax(0,1fr)}
+  .pf-row{grid-template-columns:88px minmax(0,1fr);gap:6px}
+  .pf-row>strong{overflow-wrap:break-word;word-break:normal}
   .doc-mrz{margin:0 14px 14px;font-size:7px}
   .result-meta{grid-template-columns:1fr}
   .result-meta>span{align-items:flex-start;flex-direction:column;gap:3px}
@@ -405,20 +406,31 @@ td{color:var(--ink)}
   .signature-img{max-width:130px;max-height:44px}
   .admin-dashboard-page .brand strong{font-size:12px}
   .admin-dashboard-page .theme-toggle{font-size:9px;padding:7px 8px}
-  .doc-preview .doc-body{grid-template-columns:88px minmax(0,1fr)}
-  .doc-preview .pf-row{grid-template-columns:74px minmax(0,1fr)}
-  .doc-preview .photo-box{width:84px;height:104px}
-  .doc-preview .doc-seal{width:76px;height:76px}
-  .doc-preview .doc-seal svg{width:74px;height:74px}
+  .doc-preview .doc-body{grid-template-columns:78px minmax(0,1fr);gap:10px}
+  .doc-preview .doc-photo-col{flex-direction:column;align-items:center;gap:6px}
+  .doc-preview .pf-row{grid-template-columns:66px minmax(0,1fr);gap:5px}
+  .doc-preview .photo-box{width:74px;height:92px}
+  .doc-preview .doc-seal{width:68px;height:68px}
+  .doc-preview .doc-seal svg{width:66px;height:66px}
+  .doc-preview .pf-row>strong{overflow-wrap:break-word;word-break:normal}
 }
 
-/* Print the public verification result cleanly */
+/* Print the public verification result on one full A4 page */
+@page{size:A4;margin:0}
 @media print{
-  body{background:#fff!important;color:#000}
+  html,body{width:210mm;margin:0!important;padding:0!important;background:#fff!important;color:#000}
   body:before,.site-header,.site-footer,.hero,.scanner-panel,.panel-head,.theme-toggle{display:none!important}
-  .content-grid{display:block;padding:0;max-width:none}
+  .content-grid{display:block;padding:0;margin:0;max-width:none}
   .panel{border:0;box-shadow:none;padding:0;background:#fff}
-  .doc{box-shadow:none;border-color:#c8d4df}
+  .result-body{display:block}
+  .doc{width:210mm;height:297mm;min-height:0;margin:0;box-shadow:none;border:0;border-radius:0;overflow:hidden}
+  .doc-frame{inset:6mm}
+  .doc-letterhead{padding:12mm 13mm 9px}
+  .doc-band{padding:13px 13mm}
+  .doc-body{padding:15px 13mm 13px;gap:18px}
+  .doc-codes{padding:0 13mm 14px}
+  .doc-footer-row{padding:12px 13mm 14px}
+  .doc-mrz{margin:0 13mm 12px}
   .doc-watermark,.doc-frame,.doc-frame *,.doc-seal .seal-rosette-svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .result-empty{display:none!important}
   #downloadVerificationBtn{display:none!important}

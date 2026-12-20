@@ -27,6 +27,8 @@ function normalizeId(value) {
 function normalizeRecord(record) {
   return {
     fullName: String(record.fullName || "").trim(),
+    surname: String(record.surname || "").trim(),
+    givenNames: String(record.givenNames || "").trim(),
     idNumber: normalizeId(record.idNumber),
     documentType: String(record.documentType || "").trim(),
     country: String(record.country || "").trim(),
@@ -48,6 +50,8 @@ function normalizeRecord(record) {
 function mapRecord(row) {
   return {
     fullName: row.full_name,
+    surname: row.surname || "",
+    givenNames: row.given_names || "",
     idNumber: row.id_number,
     documentType: row.document_type,
     country: row.country,
@@ -78,6 +82,8 @@ async function initDb() {
     CREATE TABLE IF NOT EXISTS records (
       id SERIAL PRIMARY KEY,
       full_name TEXT NOT NULL,
+      surname TEXT NOT NULL DEFAULT '',
+      given_names TEXT NOT NULL DEFAULT '',
       id_number TEXT NOT NULL UNIQUE,
       document_type TEXT NOT NULL,
       country TEXT NOT NULL,
@@ -101,13 +107,15 @@ async function initDb() {
   await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS issuing_authority TEXT NOT NULL DEFAULT ''`);
   await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS verification_notes TEXT NOT NULL DEFAULT ''`);
   await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS signature_url TEXT NOT NULL DEFAULT ''`);
+  await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS surname TEXT NOT NULL DEFAULT ''`);
+  await pool.query(`ALTER TABLE records ADD COLUMN IF NOT EXISTS given_names TEXT NOT NULL DEFAULT ''`);
 
   return true;
 }
 
 async function listRecords() {
   const { rows } = await pool.query(`
-    SELECT full_name, id_number, document_type, country, nationality, sex,
+    SELECT full_name, surname, given_names, id_number, document_type, country, nationality, sex,
            dob, place_of_birth, issue_date, expiry, issuing_authority, address,
            verification_notes, photo_url, signature_url, status
     FROM records
@@ -119,7 +127,7 @@ async function listRecords() {
 async function findRecordById(idNumber) {
   const { rows } = await pool.query(
     `
-      SELECT full_name, id_number, document_type, country, nationality, sex,
+      SELECT full_name, surname, given_names, id_number, document_type, country, nationality, sex,
              dob, place_of_birth, issue_date, expiry, issuing_authority, address,
              photo_url, signature_url, status
       FROM records
@@ -144,14 +152,16 @@ async function upsertRecord(record) {
   const { rows } = await pool.query(
     `
       INSERT INTO records (
-        full_name, id_number, document_type, country, nationality, sex,
+        full_name, surname, given_names, id_number, document_type, country, nationality, sex,
         dob, place_of_birth, issue_date, expiry, issuing_authority, address,
         verification_notes, photo_url, signature_url, status, updated_at
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW())
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW())
       ON CONFLICT (id_number)
       DO UPDATE SET
         full_name = EXCLUDED.full_name,
+        surname = EXCLUDED.surname,
+        given_names = EXCLUDED.given_names,
         document_type = EXCLUDED.document_type,
         country = EXCLUDED.country,
         nationality = EXCLUDED.nationality,
@@ -167,12 +177,14 @@ async function upsertRecord(record) {
         signature_url = EXCLUDED.signature_url,
         status = EXCLUDED.status,
         updated_at = NOW()
-      RETURNING full_name, id_number, document_type, country, nationality, sex,
+      RETURNING full_name, surname, given_names, id_number, document_type, country, nationality, sex,
                 dob, place_of_birth, issue_date, expiry, issuing_authority, address,
                 verification_notes, photo_url, signature_url, status
     `,
     [
       normalized.fullName,
+      normalized.surname,
+      normalized.givenNames,
       normalized.idNumber,
       normalized.documentType,
       normalized.country,
@@ -200,30 +212,34 @@ async function updateRecord(originalId, record) {
     `
       UPDATE records
       SET full_name = $2,
-          id_number = $3,
-          document_type = $4,
-          country = $5,
-          nationality = $6,
-          sex = $7,
-          dob = $8,
-          place_of_birth = $9,
-          issue_date = $10,
-          expiry = $11,
-          issuing_authority = $12,
-          address = $13,
-          verification_notes = $14,
-          photo_url = $15,
-          signature_url = $16,
-          status = $17,
+          surname = $3,
+          given_names = $4,
+          id_number = $5,
+          document_type = $6,
+          country = $7,
+          nationality = $8,
+          sex = $9,
+          dob = $10,
+          place_of_birth = $11,
+          issue_date = $12,
+          expiry = $13,
+          issuing_authority = $14,
+          address = $15,
+          verification_notes = $16,
+          photo_url = $17,
+          signature_url = $18,
+          status = $19,
           updated_at = NOW()
       WHERE UPPER(id_number) = $1
-      RETURNING full_name, id_number, document_type, country, nationality, sex,
+      RETURNING full_name, surname, given_names, id_number, document_type, country, nationality, sex,
                 dob, place_of_birth, issue_date, expiry, issuing_authority, address,
                 verification_notes, photo_url, signature_url, status
     `,
     [
       normalizeId(originalId),
       normalized.fullName,
+      normalized.surname,
+      normalized.givenNames,
       normalized.idNumber,
       normalized.documentType,
       normalized.country,

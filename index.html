@@ -80,7 +80,7 @@
         </div>
 
         <div class="result-body hidden" id="resultBody">
-          <article class="doc doc-live" id="resultRecordDoc">
+          <article class="doc doc-live is-passport" id="resultRecordDoc">
             <div class="doc-watermark" aria-hidden="true"></div>
             <header class="doc-letterhead">
               <div class="doc-brand">
@@ -95,7 +95,7 @@
             </header>
             <div class="doc-band">
               <div>
-                <span class="doc-kicker">Verification record</span>
+                <span class="doc-kicker" id="resultKicker">Passport record</span>
                 <h3>Verification Record</h3>
                 <p>Issued for verification reference only</p>
               </div>
@@ -107,6 +107,7 @@
                   <img class="profile-photo hidden" id="resultPhoto" alt="Verified person" />
                   <div class="avatar" id="resultAvatar">ID</div>
                 </div>
+                <div class="photo-caption" id="resultTypeCaption">Passport</div>
                 <div class="doc-seal" id="resultSeal" aria-hidden="true"></div>
               </div>
               <div class="doc-main">
@@ -124,17 +125,19 @@
                   <div><strong id="verificationTitle">Record verified</strong><span id="verificationMessage">This reference matches an approved record.</span></div>
                 </div>
 
-                <div class="detail-grid doc-fields">
-                  <div><span>Document number</span><strong id="resultId">—</strong></div>
-                  <div><span>Issuing country</span><strong id="resultCountry">—</strong></div>
-                  <div><span>Nationality</span><strong id="resultNationality">—</strong></div>
-                  <div><span>Sex</span><strong id="resultSex">—</strong></div>
-                  <div><span>Date of birth</span><strong id="resultDob">—</strong></div>
-                  <div><span>Place of birth</span><strong id="resultPlaceOfBirth">—</strong></div>
-                  <div><span>Date of issue</span><strong id="resultIssueDate">—</strong></div>
-                  <div><span>Expiry date</span><strong id="resultExpiry">—</strong></div>
-                  <div><span>Issuing authority</span><strong id="resultIssuingAuthority">—</strong></div>
-                  <div class="wide"><span>Residential address</span><strong id="resultAddress">—</strong></div>
+                <div class="pf-grid doc-fields">
+                  <div class="pf-row pf-wide pf-passport-row"><span>Surname</span><strong id="resultSurname">—</strong></div>
+                  <div class="pf-row pf-wide pf-passport-row"><span>Given names</span><strong id="resultGivenNames">—</strong></div>
+                  <div class="pf-row"><span id="resultNumberLabel">Passport number</span><strong id="resultId">—</strong></div>
+                  <div class="pf-row"><span>Nationality</span><strong id="resultNationality">—</strong></div>
+                  <div class="pf-row"><span>Issuing country</span><strong id="resultCountry">—</strong></div>
+                  <div class="pf-row"><span>Sex</span><strong id="resultSex">—</strong></div>
+                  <div class="pf-row"><span>Date of birth</span><strong id="resultDob">—</strong></div>
+                  <div class="pf-row"><span>Place of birth</span><strong id="resultPlaceOfBirth">—</strong></div>
+                  <div class="pf-row"><span>Date of issue</span><strong id="resultIssueDate">—</strong></div>
+                  <div class="pf-row"><span>Date of expiry</span><strong id="resultExpiry">—</strong></div>
+                  <div class="pf-row pf-wide"><span>Issuing authority</span><strong id="resultIssuingAuthority">—</strong></div>
+                  <div class="pf-row pf-wide pf-nid-row" id="resultAddressRow"><span>Residential address</span><strong id="resultAddress">—</strong></div>
                 </div>
 
                 <div class="result-meta">
@@ -155,6 +158,7 @@
 
             <div class="doc-footer-row">
               <div class="doc-signature">
+                <span class="signature-caption">Signature</span>
                 <img class="signature-img hidden" id="resultSignatureImg" alt="Authorised signature" />
                 <svg class="signature" id="resultSignatureLine" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
                 <div><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span></div>
@@ -163,6 +167,10 @@
                 <strong>Important notice.</strong> This is a verification record issued by Pass ID Checker. It is not a government-issued identity document, passport, visa or immigration document.
                 <span>For verification reference only · Verification record</span>
               </div>
+            </div>
+            <div class="doc-mrz" aria-label="Machine-readable reference line">
+              <div id="resultMrzLine1">—</div>
+              <div id="resultMrzLine2">—</div>
             </div>
           </article>
         </div>
@@ -188,6 +196,6 @@
     <span>Pass ID Checker · Verification record</span>
     <span>For verification reference only · Not a government document</span>
   </footer>
-  <script src="/client.js?v=20261220-signature" defer></script>
+  <script src="/client.js?v=20261220-passport" defer></script>
 </body>
 </html>

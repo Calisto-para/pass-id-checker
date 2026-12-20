@@ -34,24 +34,26 @@
 
       <section class="panel admin-form-panel">
         <div class="panel-head"><div><span class="section-label">Record details</span><h2>Create or update a record</h2></div><span class="secure-label">Restricted</span></div>
-        <form class="form-grid admin-form" id="adminForm">
-          <div class="form-section-title full"><strong id="identitySectionTitle">Identity information</strong><span id="identitySectionHelp">Enter the details exactly as verified from the submitted document.</span></div>
-          <label>Full name<input type="text" id="fullName" placeholder="Full legal name" required /></label>
-          <label><span id="documentNumberLabel">Document number</span><input type="text" id="idNumber" placeholder="e.g. FD022044 or 19911031-01084" required /></label>
+        <form class="form-grid admin-form" id="adminForm" novalidate>
+          <div class="form-section-title full"><strong id="identitySectionTitle">Passport information</strong><span id="identitySectionHelp">Enter the details exactly as printed on the passport.</span></div>
           <label>Document type<select id="documentType" required><option value="Passport">Passport</option><option value="National ID Card">National ID Card</option></select></label>
-          <label>Issuing country<input type="text" id="country" placeholder="Nigeria" required /></label>
-          <label>Nationality<input type="text" id="nationality" placeholder="Nigerian" required /></label>
-          <label>Sex<input type="text" id="sex" placeholder="Male / Female" required /></label>
-          <label>Date of birth<input type="date" id="dob" required /></label>
-          <label>Place of birth<input type="text" id="placeOfBirth" placeholder="City, country" required /></label>
+          <label class="type-field type-passport" id="surnameField">Surname<input type="text" id="surname" placeholder="Surname as printed" /></label>
+          <label class="type-field type-passport" id="givenNamesField">Given names<input type="text" id="givenNames" placeholder="Given names as printed" /></label>
+          <label class="type-field type-nid" id="fullNameField">Full name<input type="text" id="fullName" placeholder="Full legal name" /></label>
+          <label><span id="documentNumberLabel">Passport number</span><input type="text" id="idNumber" placeholder="e.g. FD022044 or 19911031-01084" required /></label>
+          <label id="countryField"><span id="countryLabel">Issuing country</span><input type="text" id="country" placeholder="Country of issue" required /></label>
+          <label id="nationalityField"><span id="nationalityLabel">Nationality</span><input type="text" id="nationality" placeholder="Nationality as printed" required /></label>
+          <label id="sexField"><span id="sexLabel">Sex</span><input type="text" id="sex" placeholder="Male / Female" required /></label>
+          <label id="dobField"><span id="dobLabel">Date of birth</span><input type="date" id="dob" required /></label>
+          <label id="placeOfBirthField"><span id="placeOfBirthLabel">Place of birth</span><input type="text" id="placeOfBirth" placeholder="City, country" required /></label>
           <div class="form-section-title full"><strong>Document validity</strong><span>These dates should match the document that was reviewed.</span></div>
-          <label>Date of issue<input type="date" id="issueDate" required /></label>
-          <label>Expiry date<input type="date" id="expiry" required /></label>
-          <label>Issuing authority<input type="text" id="issuingAuthority" placeholder="Issuing authority" required /></label>
-          <label class="full">Residential address<textarea id="address" rows="3" placeholder="Residential address" required></textarea></label>
+          <label id="issueDateField"><span id="issueDateLabel">Date of issue</span><input type="date" id="issueDate" required /></label>
+          <label id="expiryField"><span id="expiryLabel">Date of expiry</span><input type="date" id="expiry" required /></label>
+          <label id="authorityField"><span id="authorityLabel">Issuing authority</span><input type="text" id="issuingAuthority" placeholder="Issuing authority" required /></label>
+          <label class="full type-field type-nid" id="addressField">Residential address<textarea id="address" rows="3" placeholder="Residential address"></textarea></label>
           <label class="full">Verification notes<textarea id="verificationNotes" rows="3" placeholder="Optional internal note about the verification review"></textarea></label>
           <label class="full">Photo URL<input type="text" id="photoUrl" placeholder="https://example.com/photo.jpg" inputmode="url" /></label>
-          <label class="full file-label">Upload photo<input type="file" id="photoFile" accept="image/*" /><span class="file-help">Use a clear, front-facing image. A URL or uploaded image can be used (up to 2 MB).</span></label>
+          <label class="full file-label">Upload photo<input type="file" id="photoFile" accept="image/*" /><span class="file-help">Use a clear, front-facing portrait. A URL or uploaded image can be used (up to 2 MB).</span></label>
           <div class="photo-dropzone full"><div><strong>Photo preview</strong><span>Preview before saving.</span></div><img id="photoFormPreview" class="photo-form-preview hidden" alt="Selected photo preview" /></div>
           <label class="full file-label">Upload signature (PNG or JPEG)<input type="file" id="signatureFile" accept="image/png,image/jpeg" /><span class="file-help">Optional. The signature is stored with this record and appears above the signatory role on its result, compact card and A4 printout. Leave empty to keep the plain signature line. Up to 300 KB.</span></label>
           <input type="hidden" id="signatureUrl" />
@@ -62,7 +64,7 @@
 
       <section class="panel admin-preview-panel">
         <div class="panel-head"><div><span class="section-label">Issued verification</span><h2>Verification document preview</h2></div><span class="secure-label">Preview</span></div>
-        <article class="issued-card doc doc-preview" id="adminPreviewDoc">
+        <article class="issued-card doc doc-preview is-passport" id="adminPreviewDoc">
           <div class="doc-watermark" aria-hidden="true"></div>
           <header class="doc-letterhead">
             <div class="doc-brand">
@@ -77,7 +79,7 @@
           </header>
           <div class="doc-band">
             <div>
-              <span class="doc-kicker">Verification record</span>
+              <span class="doc-kicker" id="previewKicker">Passport record</span>
               <h3>Verification Record</h3>
               <p>Issued for verification reference only</p>
             </div>
@@ -89,6 +91,7 @@
                 <img class="profile-photo hidden" id="previewPhoto" alt="Person" />
                 <div class="avatar" id="previewAvatar">ID</div>
               </div>
+              <div class="photo-caption" id="previewTypeCaption">Passport</div>
               <div class="doc-seal" id="previewSeal" aria-hidden="true"></div>
             </div>
             <div class="doc-main">
@@ -96,14 +99,19 @@
                 <div><span class="doc-label">Record holder</span><h3 id="previewName">—</h3><p id="previewRole">—</p></div>
                 <span class="doc-stamp" id="previewStamp">—</span>
               </div>
-              <div class="detail-grid compact doc-fields">
-                <div><span>Document number</span><strong id="previewId">—</strong></div>
-                <div><span>Issuing country</span><strong id="previewCountry">—</strong></div>
-                <div><span>Date of birth</span><strong id="previewDob">—</strong></div>
-                <div><span>Sex</span><strong id="previewSex">—</strong></div>
-                <div><span>Date of issue</span><strong id="previewIssue">—</strong></div>
-                <div><span>Expiry date</span><strong id="previewExpiry">—</strong></div>
-                <div class="wide"><span>Issuing authority</span><strong id="previewAuthority">—</strong></div>
+              <div class="pf-grid doc-fields">
+                <div class="pf-row pf-wide pf-passport-row"><span>Surname</span><strong id="previewSurname">—</strong></div>
+                <div class="pf-row pf-wide pf-passport-row"><span>Given names</span><strong id="previewGivenNames">—</strong></div>
+                <div class="pf-row"><span id="previewNumberLabel">Passport number</span><strong id="previewId">—</strong></div>
+                <div class="pf-row"><span>Nationality</span><strong id="previewNationality">—</strong></div>
+                <div class="pf-row"><span>Issuing country</span><strong id="previewCountry">—</strong></div>
+                <div class="pf-row"><span>Sex</span><strong id="previewSex">—</strong></div>
+                <div class="pf-row"><span>Date of birth</span><strong id="previewDob">—</strong></div>
+                <div class="pf-row"><span>Place of birth</span><strong id="previewPlaceOfBirth">—</strong></div>
+                <div class="pf-row"><span>Date of issue</span><strong id="previewIssue">—</strong></div>
+                <div class="pf-row"><span>Date of expiry</span><strong id="previewExpiry">—</strong></div>
+                <div class="pf-row pf-wide"><span>Issuing authority</span><strong id="previewAuthority">—</strong></div>
+                <div class="pf-row pf-wide pf-nid-row" id="previewAddressRow"><span>Residential address</span><strong id="previewAddress">—</strong></div>
               </div>
             </div>
           </div>
@@ -117,6 +125,7 @@
           </div>
           <div class="doc-footer-row">
             <div class="doc-signature">
+              <span class="signature-caption">Signature</span>
               <img class="signature-img hidden" id="previewSignatureImg" alt="Authorised signature" />
               <svg class="signature" id="previewSignatureLine" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
               <div><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span></div>
@@ -125,6 +134,10 @@
               <strong>Important notice.</strong> This is a verification record issued by Pass ID Checker. It is not a government-issued document.
               <span>For verification reference only · Verification record</span>
             </div>
+          </div>
+          <div class="doc-mrz" aria-label="Machine-readable reference line">
+            <div id="previewMrzLine1">—</div>
+            <div id="previewMrzLine2">—</div>
           </div>
         </article>
       </section>
@@ -136,6 +149,6 @@
     </div>
   </main>
   <footer class="site-footer"><span>Pass ID Checker · Records Office</span><span>Restricted access</span></footer>
-  <script src="/client.js?v=20261220-signature"></script>
+  <script src="/client.js?v=20261220-passport"></script>
 </body>
 </html>

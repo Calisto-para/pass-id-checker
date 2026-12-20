@@ -521,11 +521,25 @@ function code128Svg(text) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${height}" shape-rendering="crispEdges" role="img" aria-label="Verification barcode">\n  <rect width="100%" height="100%" fill="#ffffff"/>\n  <g fill="#000000">${shapes}</g>\n</svg>`;
 }
 
+function isIdCardType(documentType) {
+  return ["foreign id card", "national id card"].includes(String(documentType || "").trim().toLowerCase());
+}
+
 function createRecord(input) {
+  const documentType = String(input.documentType || "").trim();
+  const idCard = isIdCardType(documentType);
+  const surname = idCard ? "" : String(input.surname || "").trim();
+  const givenNames = idCard ? "" : String(input.givenNames || "").trim();
+  let fullName = String(input.fullName || "").trim();
+  if (!idCard && (surname || givenNames)) {
+    fullName = [givenNames, surname].filter(Boolean).join(" ");
+  }
   return {
-    fullName: String(input.fullName || "").trim(),
+    fullName,
+    surname,
+    givenNames,
     idNumber: normalizeId(input.idNumber),
-    documentType: String(input.documentType || "").trim(),
+    documentType,
     country: String(input.country || "").trim(),
     nationality: String(input.nationality || "").trim(),
     sex: String(input.sex || "").trim(),
@@ -552,6 +566,8 @@ function isValidSignature(value) {
 }
 
 function validRecord(record) {
+  // Address is only required for ID cards. Passport records use the passport
+  // fields (surname, given names, country, nationality and dates).
   return Boolean(
     record.fullName &&
     record.idNumber &&
@@ -564,7 +580,7 @@ function validRecord(record) {
     record.issueDate &&
     record.expiry &&
     record.issuingAuthority &&
-    record.address
+    (isIdCardType(record.documentType) ? record.address : true)
   );
 }
 

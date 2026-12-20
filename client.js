@@ -5,11 +5,12 @@ const isAdminDashboard = document.body.classList.contains("admin-dashboard-page"
 const els = Object.fromEntries([
   "previewAvatar","previewPhoto","previewName","previewRole","previewId","previewStatus","previewCountry","previewExpiry",
   "previewRef","previewVerifiedDate","previewDob","previewSex","previewIssue","previewAuthority","previewSeal","previewStamp","previewMark",
+  "previewSurname","previewGivenNames","previewNationality","previewPlaceOfBirth","previewAddress","previewAddressRow","previewNumberLabel","previewKicker","previewTypeCaption","previewMrzLine1","previewMrzLine2",
   "barcodePreview","shareQr","shareLink","loginForm","adminPassword","loginBtn","logoutBtn","authNote","adminForm",
-  "fullName","idNumber","documentType","documentNumberLabel","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address","verificationNotes","photoUrl","photoFile","photoFormPreview","signatureFile","signatureUrl","signatureFormPreview","clearSignature","previewSignatureImg","previewSignatureLine","resultSignatureImg","resultSignatureLine",
+  "fullName","surname","givenNames","idNumber","documentType","documentNumberLabel","identitySectionTitle","identitySectionHelp","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address","verificationNotes","photoUrl","photoFile","photoFormPreview","signatureFile","signatureUrl","signatureFormPreview","clearSignature","previewSignatureImg","previewSignatureLine","resultSignatureImg","resultSignatureLine","countryLabel","nationalityLabel","issueDateLabel","expiryLabel","authorityLabel",
   "clearForm","recordsTable","recordCount","tableEmpty","scanInput","clearInput","lookupBtn","cameraBtn","cameraNote",
   "resultBody","emptyState","resultAvatar","resultPhoto","resultName","resultDocument","resultStatus","resultBarcode",
-  "resultId","resultCountry","resultNationality","resultSex","resultDob","resultPlaceOfBirth","resultIssueDate","resultExpiry","resultIssuingAuthority","resultAddress","resultOutcome","resultCheckedId","verificationBanner","verificationIcon","verificationTitle","verificationMessage","emptyTitle","emptyMessage","emptyStamp","resultMark","resultVerifiedRef","resultVerifiedDate","resultQr","resultVerifyLink","resultStamp","resultSeal","startCameraBtn","stopCameraBtn","cameraFeed",
+  "resultId","resultCountry","resultNationality","resultSex","resultDob","resultPlaceOfBirth","resultIssueDate","resultExpiry","resultIssuingAuthority","resultAddress","resultOutcome","resultCheckedId","verificationBanner","verificationIcon","verificationTitle","verificationMessage","emptyTitle","emptyMessage","emptyStamp","resultMark","resultVerifiedRef","resultVerifiedDate","resultQr","resultVerifyLink","resultStamp","resultSeal","resultSurname","resultGivenNames","resultAddressRow","resultNumberLabel","resultKicker","resultTypeCaption","resultMrzLine1","resultMrzLine2","startCameraBtn","stopCameraBtn","cameraFeed",
   "cameraState","cameraPlaceholder","downloadVerificationBtn"
 ].map(id => [id, document.getElementById(id)]));
 
@@ -55,6 +56,32 @@ function renderSignature(img, line, value){
   const src=validSignature(value);
   if(img){ if(src){ img.src=src; img.classList.remove("hidden"); } else { img.removeAttribute("src"); img.classList.add("hidden"); } }
   if(line) line.classList.toggle("hidden", Boolean(src));
+}
+function isIdCardRecord(recordOrType){
+  const type=typeof recordOrType==="string" ? recordOrType : String(recordOrType?.documentType||"Passport");
+  return ["foreign id card","national id card"].includes(type.trim().toLowerCase());
+}
+// Surname and given names come from the record when present. Older records keep
+// only a full name, so split that as a fallback instead of showing blanks.
+function splitRecordName(record){
+  const surname=String(record?.surname||"").trim();
+  const givenNames=String(record?.givenNames||"").trim();
+  if(surname||givenNames) return {surname, givenNames};
+  const parts=String(record?.fullName||"").trim().split(/\s+/).filter(Boolean);
+  if(!parts.length) return {surname:"", givenNames:""};
+  if(parts.length===1) return {surname:"", givenNames:parts[0]};
+  return {surname:parts[parts.length-1], givenNames:parts.slice(0,-1).join(" ")};
+}
+function compactDate(value){
+  const d=parseRecordDate(value);
+  return d ? `${d.getUTCFullYear()}${String(d.getUTCMonth()+1).padStart(2,"0")}${String(d.getUTCDate()).padStart(2,"0")}` : "----------";
+}
+// Neutral machine-readable reference line for the bottom of the record.
+function referenceLines(record, id, verifyRef, verificationUrl){
+  const typeCode=isIdCardRecord(record) ? "ID-CARD" : "PASSPORT";
+  const line1=`PIC RECORD / ${typeCode} / ${String(id||"").toUpperCase()} / ${String(record?.country||"NOT RECORDED").toUpperCase()} / DOB ${compactDate(record?.dob)} / EXP ${compactDate(record?.expiry)}`;
+  const line2=`VERIFY ${String(verificationUrl||"").toUpperCase()} / REF ${String(verifyRef||"").toUpperCase()} / CHECKED ${compactDate(todayUtc())}`;
+  return {line1, line2};
 }
 function escapeHtml(value){ return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -106,14 +133,18 @@ function renderQr(idNumber){
   els.shareQr.src=`/api/qr/${encodeURIComponent(idNumber)}.svg`; els.shareQr.onerror=()=>{ els.shareQr.alt="QR code temporarily unavailable"; els.shareQr.removeAttribute("src"); };
 }
 function resetPreviewDocument(){
-  ["previewName","previewRole","previewId","previewCountry","previewExpiry","previewDob","previewSex","previewIssue","previewAuthority","previewRef","previewVerifiedDate"].forEach(key=>setText(els[key],"—"));
+  ["previewName","previewRole","previewId","previewCountry","previewExpiry","previewDob","previewSex","previewIssue","previewAuthority","previewRef","previewVerifiedDate","previewSurname","previewGivenNames","previewNationality","previewPlaceOfBirth","previewAddress","previewMrzLine1","previewMrzLine2"].forEach(key=>setText(els[key],"—"));
   if(els.previewStatus){ els.previewStatus.textContent="Awaiting record"; els.previewStatus.className="badge"; }
   if(els.previewStamp){ els.previewStamp.textContent=""; els.previewStamp.className="doc-stamp"; }
+  if(els.previewKicker) els.previewKicker.textContent="Passport record";
+  if(els.previewTypeCaption) els.previewTypeCaption.textContent="Passport";
+  if(els.previewNumberLabel) els.previewNumberLabel.textContent="Passport number";
   if(els.previewSeal) els.previewSeal.innerHTML="";
   renderSignature(els.previewSignatureImg, els.previewSignatureLine, "");
   if(els.previewMark) els.previewMark.innerHTML=brandMarkSvg(38);
   if(els.previewAvatar){els.previewAvatar.textContent="ID";els.previewAvatar.classList.remove("hidden");}
-  document.querySelector(".issued-card")?.classList.remove("is-foreign-id");
+  const doc=document.querySelector(".issued-card");
+  doc?.classList.remove("is-foreign-id"); doc?.classList.remove("is-nid"); doc?.classList.add("is-passport");
   if(els.previewPhoto){els.previewPhoto.removeAttribute("src");els.previewPhoto.classList.add("hidden");}
   if(els.barcodePreview) els.barcodePreview.innerHTML="<span class=\"scan-code-label\">No record selected</span>";
   if(els.shareQr){els.shareQr.removeAttribute("src");}
@@ -122,18 +153,31 @@ function resetPreviewDocument(){
 function renderRecord(record){
   if(!record){ resetPreviewDocument(); return; }
   if(!els.previewName) return;
-  const isForeignId = ["foreign id card", "national id card"].includes(String(record.documentType || "").toLowerCase());
+  const isIdCard = isIdCardRecord(record);
   const outcome = getRecordOutcome(record);
   const id = normalizeId(record.idNumber);
-  document.querySelector(".issued-card")?.classList.toggle("is-foreign-id", isForeignId);
+  const verifyRef = verificationReference(id);
+  const names = splitRecordName(record);
+  const doc=document.querySelector(".issued-card");
+  doc?.classList.toggle("is-foreign-id", isIdCard);
+  doc?.classList.toggle("is-passport", !isIdCard);
+  doc?.classList.toggle("is-nid", isIdCard);
   if(els.previewMark) els.previewMark.innerHTML=brandMarkSvg(38);
-  els.previewName.textContent=record.fullName; els.previewRole.textContent=isForeignId ? "National ID Card" : record.documentType;
+  els.previewName.textContent=record.fullName; els.previewRole.textContent=isIdCard ? "National ID Card" : (record.documentType || "Passport");
+  if(els.previewKicker) els.previewKicker.textContent=isIdCard ? "National ID Card record" : "Passport record";
+  if(els.previewTypeCaption) els.previewTypeCaption.textContent=isIdCard ? "National ID Card" : "Passport";
+  if(els.previewNumberLabel) els.previewNumberLabel.textContent=isIdCard ? "ID card number" : "Passport number";
+  setText(els.previewSurname, names.surname || "—"); setText(els.previewGivenNames, names.givenNames || "—");
   els.previewId.textContent=id; els.previewStatus.textContent=outcome.label;
   els.previewStatus.className=`badge badge-${outcome.tone}`;
   els.previewCountry.textContent=record.country; els.previewExpiry.textContent=formatDate(record.expiry);
-  setText(els.previewDob, formatDate(record.dob)); setText(els.previewSex, record.sex);
-  setText(els.previewIssue, formatDate(record.issueDate)); setText(els.previewAuthority, record.issuingAuthority);
-  setText(els.previewRef, verificationReference(id)); setText(els.previewVerifiedDate, formatDate(todayUtc()));
+  setText(els.previewNationality, record.nationality); setText(els.previewDob, formatDate(record.dob)); setText(els.previewSex, record.sex);
+  setText(els.previewPlaceOfBirth, record.placeOfBirth); setText(els.previewIssue, formatDate(record.issueDate)); setText(els.previewAuthority, record.issuingAuthority);
+  setText(els.previewAddress, record.address);
+  els.previewAddressRow?.classList.toggle("hidden", !isIdCard && !String(record.address||"").trim());
+  setText(els.previewRef, verifyRef); setText(els.previewVerifiedDate, formatDate(todayUtc()));
+  const lines=referenceLines(record, id, verifyRef, `${origin}/?id=${encodeURIComponent(id)}`);
+  setText(els.previewMrzLine1, lines.line1); setText(els.previewMrzLine2, lines.line2);
   if(els.previewStamp){ els.previewStamp.textContent=outcome.label; els.previewStamp.className=`doc-stamp tone-${outcome.tone}`; }
   if(els.previewSeal) els.previewSeal.innerHTML=sealSvg(outcome.tone, 84);
   renderPhoto(els.previewPhoto,els.previewAvatar,record.photoUrl,record.fullName);
@@ -177,19 +221,35 @@ function showResult(record, notFound=false){
   els.emptyState.classList.remove("is-notfound"); els.emptyStamp?.classList.add("hidden");
   const outcome=getRecordOutcome(record);
   const id=normalizeId(record.idNumber);
+  const verifyRef=verificationReference(id);
+  const isIdCard=isIdCardRecord(record);
+  const names=splitRecordName(record);
+  const doc=document.getElementById("resultRecordDoc");
+  doc?.classList.toggle("is-passport", !isIdCard);
+  doc?.classList.toggle("is-nid", isIdCard);
   if(els.resultMark) els.resultMark.innerHTML=brandMarkSvg(38);
-  setText(els.resultVerifiedRef, verificationReference(id));
+  if(els.resultKicker) els.resultKicker.textContent=isIdCard ? "National ID Card record" : "Passport record";
+  if(els.resultTypeCaption) els.resultTypeCaption.textContent=isIdCard ? "National ID Card" : "Passport";
+  if(els.resultNumberLabel) els.resultNumberLabel.textContent=isIdCard ? "ID card number" : "Passport number";
+  setText(els.resultVerifiedRef, verifyRef);
   setText(els.resultVerifiedDate, formatDate(todayUtc()));
   if(els.resultStamp){ els.resultStamp.textContent=outcome.label; els.resultStamp.className=`doc-stamp tone-${outcome.tone}`; }
   if(els.resultSeal) els.resultSeal.innerHTML=sealSvg(outcome.tone, 104);
   setText(els.resultAvatar, initials(record.fullName)); setText(els.resultName, record.fullName);
-  setText(els.resultDocument, ["foreign id card", "national id card"].includes(String(record.documentType || "").toLowerCase()) ? "National ID Card" : record.documentType); setText(els.resultStatus, outcome.label);
+  setText(els.resultDocument, isIdCard ? "National ID Card" : record.documentType); setText(els.resultStatus, outcome.label);
+  setText(els.resultSurname, names.surname || "—"); setText(els.resultGivenNames, names.givenNames || "—");
   setText(els.resultId, record.idNumber); setText(els.resultCountry, record.country);
   setText(els.resultNationality, record.nationality); setText(els.resultSex, record.sex);
   setText(els.resultDob, formatDate(record.dob)); setText(els.resultPlaceOfBirth, record.placeOfBirth);
   setText(els.resultIssueDate, formatDate(record.issueDate)); setText(els.resultExpiry, formatDate(record.expiry));
   setText(els.resultIssuingAuthority, record.issuingAuthority);
-  setText(els.resultAddress, record.address); renderPhoto(els.resultPhoto,els.resultAvatar,record.photoUrl,record.fullName);
+  setText(els.resultAddress, record.address);
+  els.resultAddressRow?.classList.toggle("hidden", !isIdCard && !String(record.address||"").trim());
+  if(els.resultMrzLine1 || els.resultMrzLine2){
+    const lines=referenceLines(record, id, verifyRef, `${origin}/?id=${encodeURIComponent(id)}`);
+    setText(els.resultMrzLine1, lines.line1); setText(els.resultMrzLine2, lines.line2);
+  }
+  renderPhoto(els.resultPhoto,els.resultAvatar,record.photoUrl,record.fullName);
   renderSignature(els.resultSignatureImg, els.resultSignatureLine, record.signatureUrl);
   setText(els.resultOutcome, outcome.label); setText(els.resultCheckedId, record.idNumber);
   setText(els.verificationTitle, outcome.title); setText(els.verificationMessage, outcome.message);
@@ -226,19 +286,40 @@ function downloadVerificationSummary(record){
   const photoHtml=photo
     ? `<img class="photo-img" src="${safe(photo)}" alt="Record holder photo">`
     : `<div class="photo-fallback">${safe(initials(record.fullName))}</div>`;
-  const fieldRow=(label,value)=>`<div class="field"><span>${safe(label)}</span><strong>${value}</strong></div>`;
-  const fieldsHtml=[
-    ["Document number",safe(id)],
-    ["Document type",safe(displayDocumentType)],
-    ["Issuing country",safe(record.country)],
-    ["Nationality",safe(record.nationality)],
-    ["Sex",safe(record.sex)],
-    ["Date of birth",date(record.dob)],
-    ["Place of birth",safe(record.placeOfBirth)],
-    ["Issuing authority",safe(record.issuingAuthority)],
-    ["Date of issue",date(record.issueDate)],
-    ["Expiry date",date(record.expiry)]
-  ].map(([label,value])=>fieldRow(label,value)).join("");
+  const isIdCard = isIdCardRecord(record);
+  const names = splitRecordName(record);
+  const row=(label,value,cls)=>`<div class="pf-row ${cls||""}"><span>${safe(label)}</span><strong>${value}</strong></div>`;
+  const rows=[];
+  if(isIdCard){
+    rows.push(row("Full name", safe(record.fullName), "pf-wide"));
+    rows.push(row("ID card number", safe(id)));
+    rows.push(row("Nationality", safe(record.nationality)));
+    rows.push(row("Country of issue", safe(record.country)));
+    rows.push(row("Sex", safe(record.sex)));
+    rows.push(row("Date of birth", date(record.dob)));
+    rows.push(row("Place of birth", safe(record.placeOfBirth)));
+    rows.push(row("Date of issue", date(record.issueDate)));
+    rows.push(row("Expiry date", date(record.expiry)));
+    rows.push(row("Issuing authority", safe(record.issuingAuthority), "pf-wide"));
+    rows.push(row("Residential address", safe(record.address), "pf-wide"));
+  } else {
+    rows.push(row("Surname", safe(names.surname), "pf-wide"));
+    rows.push(row("Given names", safe(names.givenNames), "pf-wide"));
+    rows.push(row("Passport number", safe(id)));
+    rows.push(row("Nationality", safe(record.nationality)));
+    rows.push(row("Issuing country", safe(record.country)));
+    rows.push(row("Sex", safe(record.sex)));
+    rows.push(row("Date of birth", date(record.dob)));
+    rows.push(row("Place of birth", safe(record.placeOfBirth)));
+    rows.push(row("Date of issue", date(record.issueDate)));
+    rows.push(row("Date of expiry", date(record.expiry)));
+    rows.push(row("Issuing authority", safe(record.issuingAuthority), "pf-wide"));
+    if(String(record.address||"").trim()) rows.push(row("Residential address", safe(record.address), "pf-wide"));
+  }
+  const fieldsHtml=rows.join("");
+  const lines=referenceLines(record, id, verifyRef, verificationUrl);
+  const kicker=isIdCard ? "National ID Card record" : "Passport record";
+  const typeCaption=isIdCard ? "National ID Card" : "Passport";
   const recordHtml=`
     <div class="watermark" aria-hidden="true"></div>
     <header class="letterhead">
@@ -253,16 +334,19 @@ function downloadVerificationSummary(record){
       </div>
     </header>
     <div class="band">
-      <div><span class="kicker">Verification record</span><h1>Verification Record</h1><p>Issued for verification reference only</p></div>
+      <div><span class="kicker">${safe(kicker)}</span><h1>Verification Record</h1><p>Issued for verification reference only</p></div>
       <div class="stamp tone-${tone}">${safe(outcomeWord)}</div>
     </div>
     <section class="subject">
-      <div class="photo">${photoHtml}</div>
+      <div class="photo-col">
+        <div class="photo">${photoHtml}</div>
+        <div class="photo-caption">${safe(typeCaption)}</div>
+      </div>
       <div class="subject-main">
         <span class="label">Record holder</span>
         <h2>${safe(record.fullName)}</h2>
         <p class="doctype">${safe(displayDocumentType)}</p>
-        <div class="fields">${fieldsHtml}<div class="field wide"><span>Residential address</span><strong>${safe(record.address)}</strong></div></div>
+        <div class="fields pf-grid">${fieldsHtml}</div>
       </div>
     </section>
     <section class="verify">
@@ -284,6 +368,7 @@ function downloadVerificationSummary(record){
     </section>
     <section class="sign">
       <div class="signature">
+        <span class="signature-caption">Signature</span>
         ${signatureHtml}
         <div><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span><em>Signed on ${safe(checkedDate)}</em></div>
       </div>
@@ -292,7 +377,8 @@ function downloadVerificationSummary(record){
     <footer class="notice">
       <p><strong>Important notice.</strong> This is a verification record issued by Pass ID Checker. It is not a government-issued identity document, passport, visa or immigration document, and it does not replace one. It confirms only the status of the record held in the Pass ID Checker database at the time of checking.</p>
       <div class="strip">For verification reference only · Verification record</div>
-    </footer>`;
+    </footer>
+    <div class="mrz" aria-label="Machine-readable reference line"><div>${safe(lines.line1)}</div><div>${safe(lines.line2)}</div></div>`;
   const cardHtml=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verification Record ${safe(verifyRef)} — Pass ID Checker</title><style>
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
@@ -332,18 +418,20 @@ function downloadVerificationSummary(record){
   .stamp.tone-valid{color:#8fe0d4;background:rgba(13,124,121,.18)}
   .stamp.tone-expired{color:#ffd58a;background:rgba(154,92,0,.22)}
   .stamp.tone-invalid{color:#ffb4ad;background:rgba(161,43,43,.24)}
-  .subject{display:grid;grid-template-columns:38mm minmax(0,1fr);gap:9mm;margin-top:12px;align-items:start}
+  .subject{display:grid;grid-template-columns:38mm minmax(0,1fr);gap:8mm;margin-top:10px;align-items:start}
+  .photo-col{display:flex;flex-direction:column;align-items:center;gap:4px}
   .photo{width:36mm;height:44mm;border:1px solid #c8d4df;border-radius:3mm;overflow:hidden;background:#eef2f7;display:grid;place-items:center}
   .photo-img{width:100%;height:100%;object-fit:cover;display:block}
   .photo-fallback{font-size:30px;font-weight:900;color:#fff;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(145deg,#15324e,#0b1728)}
+  .photo-caption{font-size:7.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#0d7c79;text-align:center}
   .subject-main .label{display:block;font-size:8px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#6b7a8c}
-  .subject-main h2{margin:3px 0 3px;font-size:25px;font-weight:900;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
-  .doctype{margin:0 0 12px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0d7c79}
-  .fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px}
-  .field{padding:6px 9px;border:1px solid #e6ecf2;border-radius:5px;background:#fafbfd;min-width:0}
-  .field.wide{grid-column:1/-1}
-  .field span{display:block;font-size:7.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#73839a}
-  .field strong{display:block;font-size:11.5px;font-weight:800;margin-top:2px;color:#1b2c44;overflow-wrap:anywhere;line-height:1.35}
+  .subject-main h2{margin:2px 0 2px;font-size:23px;font-weight:900;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+  .doctype{margin:0 0 8px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0d7c79}
+  .pf-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 9px}
+  .pf-row{display:grid;grid-template-columns:27mm minmax(0,1fr);align-items:baseline;gap:7px;padding:4px 7px;border:1px solid #e6ecf2;border-radius:4px;background:#fafbfd;min-width:0}
+  .pf-row.pf-wide{grid-column:1/-1}
+  .pf-row>span{font-size:7px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#73839a;line-height:1.3}
+  .pf-row>strong{font-size:10.5px;font-weight:800;color:#1b2c44;overflow-wrap:anywhere;line-height:1.3;font-variant-numeric:tabular-nums}
   .verify{display:grid;grid-template-columns:minmax(0,1fr) 46mm;gap:9mm;margin-top:12px;padding-top:11px;border-top:1px solid #dbe3eb}
   .verify-main h3{margin:0 0 8px;font-size:11px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#0b1728}
   .result{padding:10px 12px;border-radius:6px;border:1px solid}
@@ -362,7 +450,8 @@ function downloadVerificationSummary(record){
   .qr strong{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;margin-top:7px}
   .qr span{display:block;font-size:8px;color:#075c5a;overflow-wrap:anywhere;line-height:1.4;margin-top:3px}
   .sign{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;margin-top:16px}
-  .signature{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+  .signature{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
+  .signature-caption{display:block;font-size:7.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73839a;margin-bottom:1mm}
   .signature svg{width:52mm;height:16mm;color:#14304a;display:block}
   .signature-img{display:block;max-width:56mm;max-height:18mm;object-fit:contain;margin-bottom:1mm}
   .signature strong{display:block;font-size:11px;font-weight:900}
@@ -373,7 +462,8 @@ function downloadVerificationSummary(record){
   .notice{margin-top:12px;padding-top:10px;border-top:1px solid #dbe3eb;font-size:8.5px;line-height:1.6;color:#5b6b7d}
   .notice p{margin:0}
   .notice strong{color:#33465c}
-  .strip{margin-top:10px;padding:7px 10px;border:1px solid #dbe3eb;background:#f8fafc;text-align:center;font-size:8px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#47596e}
+  .strip{margin-top:8px;padding:6px 10px;border:1px solid #dbe3eb;background:#f8fafc;text-align:center;font-size:8px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#47596e}
+  .mrz{margin-top:8px;padding:6px 8px;border:1px solid #c9d5e0;background:#f4f7fa;border-radius:4px;font-family:"Courier New",Courier,monospace;font-size:7.5px;line-height:1.5;letter-spacing:.03em;color:#243b53;overflow-wrap:anywhere;font-weight:700}
   .card-paper{position:relative;overflow:hidden;background:#fff;color:#10233d;width:185mm;padding:8mm 9mm 7mm;border:1px solid #c8d4df;border-radius:3mm;box-shadow:0 18px 50px rgba(11,23,40,.14)}
   .view-card .watermark{font-size:52px}
   .view-card .letterhead{padding-bottom:8px}
@@ -387,15 +477,17 @@ function downloadVerificationSummary(record){
   .view-card .band p{font-size:8.5px}
   .view-card .kicker{font-size:7px}
   .view-card .stamp{font-size:10px;padding:6px 9px}
-  .view-card .subject{grid-template-columns:25mm minmax(0,1fr);gap:6mm;margin-top:10px}
-  .view-card .photo{width:24mm;height:30mm}
-  .view-card .subject-main h2{font-size:18px}
-  .view-card .doctype{font-size:9px;margin-bottom:8px}
-  .view-card .fields{grid-template-columns:1fr 1fr 1fr;gap:4px 7px}
-  .view-card .field{padding:4px 6px}
-  .view-card .field span{font-size:6.5px}
-  .view-card .field strong{font-size:9.5px}
-  .view-card .field.wide{grid-column:1/-1}
+  .view-card .subject{grid-template-columns:24mm minmax(0,1fr);gap:5mm;margin-top:8px}
+  .view-card .photo{width:22mm;height:28mm}
+  .view-card .photo-caption{font-size:6.5px}
+  .view-card .subject-main h2{font-size:16px}
+  .view-card .doctype{font-size:8.5px;margin-bottom:6px}
+  .view-card .pf-grid{grid-template-columns:1fr 1fr;gap:3px 6px}
+  .view-card .pf-row{grid-template-columns:19mm minmax(0,1fr);padding:3px 5px;gap:5px}
+  .view-card .pf-row>span{font-size:6px}
+  .view-card .pf-row>strong{font-size:8.5px}
+  .view-card .signature-caption{font-size:6.5px}
+  .view-card .mrz{font-size:6.5px;margin-top:6px;padding:4px 6px;line-height:1.45}
   .view-card .verify{grid-template-columns:minmax(0,1fr) 32mm;gap:6mm;margin-top:10px;padding-top:9px}
   .view-card .verify-main h3{font-size:9px;margin-bottom:6px}
   .view-card .result{padding:7px 9px}
@@ -438,7 +530,8 @@ function downloadVerificationSummary(record){
     .subject{grid-template-columns:1fr}
     .photo{width:30mm;height:37mm}
     .verify{grid-template-columns:1fr}
-    .view-card .fields{grid-template-columns:1fr 1fr}
+    .pf-grid{grid-template-columns:1fr}
+    .pf-row{grid-template-columns:30mm minmax(0,1fr)}
     .watermark{background-size:140px 80px,170px 170px,140px 80px,170px 170px}
   }
   </style></head><body data-view="a4">
@@ -451,8 +544,8 @@ function downloadVerificationSummary(record){
     </div>
   </header>
   <main class="sheet">
-    <section class="view view-a4"><div class="paper">${recordHtml}</div></section>
-    <section class="view view-card"><div class="card-paper">${recordHtml}</div></section>
+    <section class="view view-a4"><div class="paper ${isIdCard ? "is-nid" : "is-passport"}">${recordHtml}</div></section>
+    <section class="view view-card"><div class="card-paper ${isIdCard ? "is-nid" : "is-passport"}">${recordHtml}</div></section>
   </main>
   <script>
   (function(){
@@ -570,7 +663,13 @@ function renderTable(){
 }
 function fillAdminForm(record){
   if((!isAdminPage && !isAdminDashboard) || !record) return;
-  els.fullName.value=record.fullName; els.idNumber.value=record.idNumber; els.documentType.value=record.documentType;
+  els.documentType.value=isIdCardRecord(record) ? "National ID Card" : "Passport";
+  els.fullName.value=record.fullName||"";
+  const names=splitRecordName(record);
+  if(els.surname) els.surname.value=names.surname;
+  if(els.givenNames) els.givenNames.value=names.givenNames;
+  updateDocumentTypeFields();
+  els.idNumber.value=record.idNumber;
   els.country.value=record.country; els.nationality.value=record.nationality||""; els.sex.value=record.sex||"";
   els.dob.value=record.dob; els.placeOfBirth.value=record.placeOfBirth||""; els.issueDate.value=record.issueDate||"";
   els.expiry.value=record.expiry; els.issuingAuthority.value=record.issuingAuthority||""; els.address.value=record.address;
@@ -628,6 +727,7 @@ function clearAdminForm(){
   if(els.signatureFile) els.signatureFile.value="";
   if(els.signatureFormPreview){ els.signatureFormPreview.removeAttribute("src"); els.signatureFormPreview.classList.add("hidden"); }
   els.clearSignature?.classList.add("hidden");
+  updateDocumentTypeFields();
 }
 function readFileAsDataUrl(file){
   return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Unable to read the selected image."));reader.readAsDataURL(file);});
@@ -646,12 +746,26 @@ async function logout(){
   if(isAdminDashboard) window.location.assign("/admin.html");
 }
 function updateDocumentTypeFields(){
-  if(!els.documentType || !els.idNumber) return;
-  const isForeignId = els.documentType.value === "National ID Card";
-  if(els.documentNumberLabel) els.documentNumberLabel.textContent = isForeignId ? "ID card / document number" : "Passport number";
-  els.idNumber.placeholder = isForeignId ? "e.g. 19911031-01084" : "e.g. FD022044 or 19911031-01084";
-  if(els.identitySectionTitle) els.identitySectionTitle.textContent = isForeignId ? "National ID Card information" : "Identity information";
-  if(els.identitySectionHelp) els.identitySectionHelp.textContent = isForeignId ? "Enter the details exactly as verified from the national ID card." : "Enter the details exactly as verified from the submitted document.";
+  if(!els.documentType) return;
+  const isIdCard = els.documentType.value === "National ID Card";
+  const showField=(input, show)=>{
+    if(!input) return;
+    input.required=show;
+    input.closest("label")?.classList.toggle("hidden", !show);
+  };
+  showField(els.fullName, isIdCard);
+  showField(els.surname, !isIdCard);
+  showField(els.givenNames, !isIdCard);
+  showField(els.address, isIdCard);
+  if(els.documentNumberLabel) els.documentNumberLabel.textContent = isIdCard ? "ID card number" : "Passport number";
+  if(els.countryLabel) els.countryLabel.textContent = isIdCard ? "Country of issue" : "Issuing country";
+  if(els.nationalityLabel) els.nationalityLabel.textContent = "Nationality";
+  if(els.issueDateLabel) els.issueDateLabel.textContent = "Date of issue";
+  if(els.expiryLabel) els.expiryLabel.textContent = isIdCard ? "Expiry date" : "Date of expiry";
+  if(els.authorityLabel) els.authorityLabel.textContent = "Issuing authority";
+  if(els.idNumber) els.idNumber.placeholder = isIdCard ? "e.g. 19911031-01084" : "e.g. FD022044 or 19911031-01084";
+  if(els.identitySectionTitle) els.identitySectionTitle.textContent = isIdCard ? "National ID Card information" : "Passport information";
+  if(els.identitySectionHelp) els.identitySectionHelp.textContent = isIdCard ? "Enter the details exactly as printed on the national ID card." : "Enter the details exactly as printed on the passport.";
 }
 
 function renderAdminActions(){
@@ -661,8 +775,14 @@ function renderAdminActions(){
   els.idNumber?.addEventListener("blur",()=>{ els.idNumber.value=normalizeId(els.idNumber.value); });
   els.adminForm?.addEventListener("submit",async e=>{
     e.preventDefault(); if(!session.authenticated) return;
-    const record={fullName:els.fullName.value.trim(),idNumber:normalizeId(els.idNumber.value),documentType:els.documentType.value.trim(),country:els.country.value.trim(),nationality:els.nationality.value.trim(),sex:els.sex.value.trim(),dob:els.dob.value,placeOfBirth:els.placeOfBirth.value.trim(),issueDate:els.issueDate.value,expiry:els.expiry.value,issuingAuthority:els.issuingAuthority.value.trim(),address:els.address.value.trim(),verificationNotes:els.verificationNotes.value.trim(),photoUrl:els.photoUrl.value.trim(),signatureUrl:els.signatureUrl?.value.trim()||"",status:"Approved"};
-    const requiredFields=["fullName","idNumber","documentType","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address"];
+    const isIdCard = els.documentType.value === "National ID Card";
+    const surname = isIdCard ? "" : els.surname.value.trim();
+    const givenNames = isIdCard ? "" : els.givenNames.value.trim();
+    const fullName = isIdCard ? els.fullName.value.trim() : [givenNames, surname].filter(Boolean).join(" ");
+    const record={fullName,surname,givenNames,idNumber:normalizeId(els.idNumber.value),documentType:els.documentType.value.trim(),country:els.country.value.trim(),nationality:els.nationality.value.trim(),sex:els.sex.value.trim(),dob:els.dob.value,placeOfBirth:els.placeOfBirth.value.trim(),issueDate:els.issueDate.value,expiry:els.expiry.value,issuingAuthority:els.issuingAuthority.value.trim(),address:els.address.value.trim(),verificationNotes:els.verificationNotes.value.trim(),photoUrl:els.photoUrl.value.trim(),signatureUrl:els.signatureUrl?.value.trim()||"",status:"Approved"};
+    const requiredFields = isIdCard
+      ? ["fullName","idNumber","documentType","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority","address"]
+      : ["surname","givenNames","idNumber","documentType","country","nationality","sex","dob","placeOfBirth","issueDate","expiry","issuingAuthority"];
     if(requiredFields.some(field=>!record[field])){els.authNote.textContent="Please complete all required fields before saving.";return;}
     if(!isValidDocumentNumber(record.idNumber)){els.authNote.textContent=DOCUMENT_NUMBER_ERROR;els.idNumber?.focus();return;}
     if(record.signatureUrl && !validSignature(record.signatureUrl)){els.authNote.textContent="Upload the signature as a PNG or JPEG image up to 300 KB.";return;}

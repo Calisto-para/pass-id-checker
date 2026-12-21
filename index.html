@@ -83,6 +83,8 @@
           <article class="doc doc-live is-passport" id="resultRecordDoc">
             <div class="doc-watermark" aria-hidden="true"></div>
             <div class="doc-frame" aria-hidden="true"></div>
+            <div class="doc-fit"><div class="doc-content">
+            <div class="doc-head">
             <header class="doc-letterhead">
               <div class="doc-brand">
                 <span class="doc-mark" id="resultMark" aria-hidden="true"></span>
@@ -101,6 +103,7 @@
                 <p>Issued for verification reference only</p>
               </div>
               <span class="badge" id="resultStatus">Approved</span>
+            </div>
             </div>
             <div class="doc-body">
               <div class="doc-photo-col">
@@ -138,7 +141,7 @@
                   <div class="pf-row"><span>Date of issue</span><strong id="resultIssueDate">—</strong></div>
                   <div class="pf-row"><span>Date of expiry</span><strong id="resultExpiry">—</strong></div>
                   <div class="pf-row pf-wide"><span>Issuing authority</span><strong id="resultIssuingAuthority">—</strong></div>
-                  <div class="pf-row pf-wide pf-nid-row" id="resultAddressRow"><span>Residential address</span><strong id="resultAddress">—</strong></div>
+                  <div class="pf-row pf-wide pf-nid-row" id="resultAddressRow"><span id="resultAddressLabel">Present address</span><strong id="resultAddress">—</strong></div>
                 </div>
 
                 <div class="result-meta">
@@ -157,6 +160,7 @@
               </div>
             </div>
 
+            <div class="doc-bottom">
             <div class="doc-footer-row">
               <div class="doc-signature">
                 <span class="signature-caption">Signature</span>
@@ -173,6 +177,8 @@
               <div id="resultMrzLine1">—</div>
               <div id="resultMrzLine2">—</div>
             </div>
+            </div>
+            </div></div>
           </article>
         </div>
       </div>
@@ -197,6 +203,6 @@
     <span>Pass ID Checker · Verification record</span>
     <span>For verification reference only · Not a government document</span>
   </footer>
-  <script src="/client.js?v=20261220-passport" defer></script>
+  <script src="/client.js?v=20261221-fitcard" defer></script>
 </body>
 </html>

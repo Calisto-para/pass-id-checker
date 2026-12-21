@@ -11,7 +11,7 @@ const els = Object.fromEntries([
   "clearForm","recordsTable","recordCount","tableEmpty","scanInput","clearInput","lookupBtn","cameraBtn","cameraNote",
   "resultBody","emptyState","resultAvatar","resultPhoto","resultName","resultDocument","resultStatus","resultBarcode",
   "resultId","resultCountry","resultNationality","resultSex","resultDob","resultPlaceOfBirth","resultIssueDate","resultExpiry","resultIssuingAuthority","resultAddress","resultAddressLabel","previewAddressLabel","resultOutcome","resultCheckedId","verificationBanner","verificationIcon","verificationTitle","verificationMessage","emptyTitle","emptyMessage","emptyStamp","resultMark","resultVerifiedRef","resultVerifiedDate","resultQr","resultVerifyLink","resultStamp","resultSeal","resultSurname","resultGivenNames","resultAddressRow","resultNumberLabel","resultKicker","resultTypeCaption","resultMrzLine1","resultMrzLine2","startCameraBtn","stopCameraBtn","cameraFeed",
-  "cameraState","cameraPlaceholder","downloadVerificationBtn"
+  "cameraState","cameraPlaceholder","downloadVerificationBtn","downloadPngBtn","resultViewSwitch","resultViewA4","resultViewCard","resultCardPaper"
 ].map(id => [id, document.getElementById(id)]));
 
 let records = [];
@@ -19,6 +19,7 @@ let session = { authenticated: false };
 // Holds the database reference being edited. This lets an edit safely change
 // the reference number without accidentally creating a second record.
 let editingRecordId = null;
+let resultView = "a4";
 let stream = null, detector = null, cameraLoop = null;
 const origin = window.location.origin;
 
@@ -226,6 +227,185 @@ window.addEventListener("resize", fitRecordPrint);
 const liveDoc=document.getElementById("resultRecordDoc");
 if(liveDoc && "ResizeObserver" in window) new ResizeObserver(fitRecordPrint).observe(liveDoc);
 
+// Compact landscape card content. Shared by the result page and the downloaded file.
+function compactCardInnerHtml(record, wm, fr, options={}){
+  const outcome=getRecordOutcome(record);
+  const safe=v=>escapeHtml(v == null || v === "" ? "\u2014" : v);
+  const date=v=>safe(formatDate(v));
+  const photo=String(record.photoUrl||"").trim();
+  const signature=validSignature(record.signatureUrl);
+  const signatureHtml=signature
+    ? `<img class="signature-img" src="${safe(signature)}" alt="Authorised signature">`
+    : `<svg class="signature" viewBox="0 0 220 60" aria-hidden="true"><path d="M8 42c18-22 26 6 40-8 12-12 14 12 26 2 9-8 14 4 24-4 8-6 16-22 26-14 8 7-6 26 4 28 10 2 20-16 34-22 10-4 22-2 42 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+  const id=normalizeId(record.idNumber);
+  const verificationUrl=`${origin}/?id=${encodeURIComponent(id)}`;
+  const qrUrl=options.qrUrl || `${origin}/api/qr/${encodeURIComponent(id)}.svg`;
+  const verifyRef=verificationReference(id);
+  const checkedDate=formatDate(todayUtc());
+  const tone=outcome.tone;
+  const outcomeWord=outcome.label;
+  const photoHtml=photo
+    ? `<img class="photo-img" src="${safe(photo)}" alt="Record holder photo">`
+    : `<div class="photo-fallback">${safe(initials(record.fullName))}</div>`;
+  const isIdCard=isIdCardRecord(record);
+  const names=splitRecordName(record);
+  const hasAddress=Boolean(String(record.address||"").trim());
+  const addressLabel=isIdCard ? "Residential address" : "Present address";
+  const cardRow=(label,value,cls)=>`<div class="cf-row ${cls||""}"><span>${safe(label)}</span><strong>${value}</strong></div>`;
+  const cardRows=[];
+  if(isIdCard){
+    cardRows.push(cardRow("Full name", safe(record.fullName), "wide"));
+    cardRows.push(cardRow("ID card number", safe(id)));
+    cardRows.push(cardRow("Nationality", safe(record.nationality)));
+    cardRows.push(cardRow("Country of issue", safe(record.country)));
+    cardRows.push(cardRow("Sex", safe(record.sex)));
+    cardRows.push(cardRow("Date of birth", date(record.dob)));
+    cardRows.push(cardRow("Place of birth", safe(record.placeOfBirth)));
+    cardRows.push(cardRow("Date of issue", date(record.issueDate)));
+    cardRows.push(cardRow("Expiry date", date(record.expiry)));
+    cardRows.push(cardRow("Issuing authority", safe(record.issuingAuthority), "wide"));
+    if(hasAddress) cardRows.push(cardRow("Residential address", safe(record.address), "wide"));
+  } else {
+    cardRows.push(cardRow("Surname", safe(names.surname)));
+    cardRows.push(cardRow("Given names", safe(names.givenNames)));
+    cardRows.push(cardRow("Passport number", safe(id)));
+    cardRows.push(cardRow("Nationality", safe(record.nationality)));
+    cardRows.push(cardRow("Issuing country", safe(record.country)));
+    cardRows.push(cardRow("Sex", safe(record.sex)));
+    cardRows.push(cardRow("Date of birth", date(record.dob)));
+    cardRows.push(cardRow("Place of birth", safe(record.placeOfBirth)));
+    cardRows.push(cardRow("Date of issue", date(record.issueDate)));
+    cardRows.push(cardRow("Date of expiry", date(record.expiry)));
+    cardRows.push(cardRow("Issuing authority", safe(record.issuingAuthority), "wide"));
+    if(hasAddress) cardRows.push(cardRow(addressLabel, safe(record.address), "wide"));
+  }
+  const cardFieldsHtml=cardRows.join("");
+  const lines=referenceLines(record, id, verifyRef, verificationUrl);
+  const typeCaption=isIdCard ? "National ID Card" : "Passport";
+  return `
+    <div class="watermark" aria-hidden="true">${wm}</div>
+    <div class="doc-frame" aria-hidden="true">${fr}</div>
+    <div class="card-content">
+      <header class="card-head">
+        <div class="card-brand">
+          <span class="mark">${brandMarkSvg(48)}</span>
+          <div><strong>PASS ID CHECKER</strong><span>Verification Record</span></div>
+        </div>
+        <div class="card-ref">
+          <div><span>Reference</span><strong>${safe(verifyRef)}</strong></div>
+          <div><span>Checked</span><strong>${safe(checkedDate)}</strong></div>
+        </div>
+      </header>
+      <div class="card-body">
+        <div class="card-photo">
+          <div class="photo">${photoHtml}</div>
+          <div class="photo-caption">${safe(typeCaption)}</div>
+        </div>
+        <div class="card-fields">${cardFieldsHtml}</div>
+        <aside class="card-side">
+          <img class="card-qr" src="${safe(qrUrl)}" alt="Verification QR code">
+          <div class="card-qr-title">Scan to verify</div>
+          <div class="card-status tone-${tone}">${safe(outcomeWord)}</div>
+        </aside>
+      </div>
+      <div class="card-foot">
+        <div class="card-sign">
+          <span class="sig-cap">Signature</span>
+          ${signatureHtml}
+          <div class="sig-role"><strong>Authorised Signatory</strong><span>Verification Officer \u00b7 Pass ID Checker</span></div>
+        </div>
+        <div class="card-seal">${sealRosetteMarkup()}${sealSvg(tone, 124)}</div>
+      </div>
+      <div class="mrz card-mrz" aria-label="Machine-readable reference line"><div>${safe(lines.line1)}</div><div>${safe(lines.line2)}</div></div>
+    </div>`;
+}
+function setResultView(view){
+  resultView = view === "card" ? "card" : "a4";
+  if(!els.resultBody) return;
+  els.resultBody.setAttribute("data-view", resultView);
+  if(document.documentElement) document.documentElement.setAttribute("data-result-view", resultView);
+  if(document.body) document.body.setAttribute("data-result-view", resultView);
+  if(els.resultViewA4){ els.resultViewA4.classList.toggle("active", resultView === "a4"); els.resultViewA4.setAttribute("aria-pressed", String(resultView === "a4")); }
+  if(els.resultViewCard){ els.resultViewCard.classList.toggle("active", resultView === "card"); els.resultViewCard.setAttribute("aria-pressed", String(resultView === "card")); }
+  els.downloadPngBtn?.classList.toggle("hidden", resultView !== "card" || els.resultBody.classList.contains("hidden"));
+  fitCardMrz();
+}
+function fitCardMrz(){
+  document.querySelectorAll(".card-mrz > div").forEach(line=>{
+    line.style.fontSize="";
+    if(!line.clientWidth) return;
+    let cqw=1.42, guard=0;
+    while(line.scrollWidth > line.clientWidth + 1 && guard < 24){
+      cqw-=0.04; if(cqw < 0.6) break;
+      line.style.fontSize=`${cqw.toFixed(2)}cqw`;
+      guard++;
+    }
+  });
+}
+function collectSameOriginCss(){
+  let css="";
+  for(const sheet of Array.from(document.styleSheets)){
+    try { for(const rule of Array.from(sheet.cssRules)) css += rule.cssText + "\n"; } catch {}
+  }
+  return css;
+}
+async function imageToDataUrl(url){
+  const src=String(url||"").trim();
+  if(!src) return "";
+  if(/^data:/i.test(src)) return src;
+  try {
+    const response=await fetch(src,{credentials:"include"});
+    if(!response.ok) return src;
+    const blob=await response.blob();
+    return await new Promise(resolve=>{ const reader=new FileReader(); reader.onload=()=>resolve(String(reader.result||"")); reader.onerror=()=>resolve(src); reader.readAsDataURL(blob); });
+  } catch { return src; }
+}
+// Save the landscape card as a tightly cropped 2x PNG for sharing.
+async function exportCardPng(card, filename){
+  if(!card) throw new Error("No card to export");
+  const W=856, H=540, SCALE=2, UNIT=W/100;
+  const clone=card.cloneNode(true);
+  clone.querySelectorAll("[id]").forEach(node=>node.removeAttribute("id"));
+  clone.querySelectorAll("[style]").forEach(node=>{
+    const style=node.getAttribute("style");
+    if(style && style.includes("cqw")) node.setAttribute("style", style.replace(/([0-9.]+)cqw/g, (match,value)=>`${(parseFloat(value)*UNIT).toFixed(3)}px`));
+  });
+  for(const image of Array.from(clone.querySelectorAll("img"))){
+    const dataUrl=await imageToDataUrl(image.getAttribute("src")||"");
+    if(dataUrl) image.setAttribute("src", dataUrl);
+  }
+  const css=collectSameOriginCss().replace(/([0-9.]+)cqw/g, (match,value)=>`${(parseFloat(value)*UNIT).toFixed(3)}px`);
+  const extraCss=`html,body{margin:0;padding:0;background:#fff}.png-host{display:block!important;width:${W}px;height:${H}px;margin:0;padding:0;overflow:hidden;background:#fff}.png-host .card-paper{width:${W}px!important;height:${H}px!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}`;
+  const host=document.createElement("div");
+  host.setAttribute("style",`width:${W}px;height:${H}px;margin:0;padding:0;overflow:hidden;background:#fff`);
+  const styleElement=document.createElement("style");
+  styleElement.textContent=css+"\n"+extraCss;
+  const wrap=document.createElement("div");
+  wrap.className="view view-card png-host";
+  wrap.setAttribute("style",`width:${W}px;height:${H}px;margin:0;padding:0`);
+  wrap.appendChild(styleElement); wrap.appendChild(clone); host.appendChild(wrap);
+  const xhtml=new XMLSerializer().serializeToString(host);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*SCALE}" height="${H*SCALE}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xhtml}</foreignObject></svg>`;
+  const svgUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+  {
+    const image=await new Promise((resolve,reject)=>{ const img=new Image(); img.onload=()=>resolve(img); img.onerror=()=>reject(new Error("Card image failed to render")); img.src=svgUrl; });
+    const canvas=document.createElement("canvas");
+    canvas.width=W*SCALE; canvas.height=H*SCALE;
+    const context=canvas.getContext("2d");
+    context.fillStyle="#fff"; context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
+    if(!blob) throw new Error("PNG export failed");
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement("a");
+    link.href=url; link.download=filename||"verification-card.png";
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+}
+window.addEventListener("resize", fitCardMrz);
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitCardMrz);
+
 function initials(name){
   return String(name||"").split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toUpperCase()).join("") || "ID";
 }
@@ -331,6 +511,8 @@ function showResult(record, notFound=false){
       setEmptyState("Ready to verify", "Enter a document number above to retrieve an approved record.");
     }
     els.downloadVerificationBtn?.classList.add("hidden");
+    els.resultViewSwitch?.classList.add("hidden");
+    els.downloadPngBtn?.classList.add("hidden");
     return;
   }
   els.emptyState.classList.add("hidden"); els.resultBody.classList.remove("hidden");
@@ -378,10 +560,17 @@ function showResult(record, notFound=false){
   renderBarcode(els.resultBarcode,record.idNumber);
   if(els.resultQr){ els.resultQr.src=`/api/qr/${encodeURIComponent(id)}.svg`; els.resultQr.onerror=()=>{ els.resultQr.alt="QR code temporarily unavailable"; els.resultQr.removeAttribute("src"); }; }
   if(els.resultVerifyLink){ const link=`${origin}/?id=${encodeURIComponent(id)}`; els.resultVerifyLink.href=link; els.resultVerifyLink.textContent=link; }
+  els.resultViewSwitch?.classList.remove("hidden");
+  if(els.resultCardPaper){
+    els.resultCardPaper.innerHTML=compactCardInnerHtml(record, securityPaperSvg("card"), frameMarkup());
+    els.resultCardPaper.classList.toggle("is-passport", !isIdCard);
+    els.resultCardPaper.classList.toggle("is-nid", isIdCard);
+  }
+  setResultView(resultView);
   els.downloadVerificationBtn?.classList.remove("hidden");
   fitRecordPrint();
 }
-function downloadVerificationSummary(record){
+async function downloadVerificationSummary(record, view="a4"){
   if(!record) return;
   const outcome=getRecordOutcome(record);
   const isNationalId = ["foreign id card", "national id card"].includes(String(record.documentType || "").toLowerCase());
@@ -396,7 +585,9 @@ function downloadVerificationSummary(record){
   const id=normalizeId(record.idNumber);
   const origin=window.location.origin;
   const verificationUrl=`${origin}/?id=${encodeURIComponent(id)}`;
-  const qrUrl=`${origin}/api/qr/${encodeURIComponent(id)}.svg`;
+  let qrUrl=`${origin}/api/qr/${encodeURIComponent(id)}.svg`;
+  // Embed the QR code as a data URL so the downloaded file works offline and exports to PNG.
+  try{ const qrResponse=await fetch(qrUrl,{credentials:"include"}); if(qrResponse.ok){ const qrText=await qrResponse.text(); if(/<svg[\s>]/i.test(qrText)) qrUrl=`data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrText)}`; } }catch{}
   const verifyRef=verificationReference(id);
   const checkedDate=formatDate(todayUtc());
   const tone=outcome.tone;
@@ -438,36 +629,6 @@ function downloadVerificationSummary(record){
     if(hasAddress) rows.push(row(addressLabel, safe(record.address), "pf-wide"));
   }
   const fieldsHtml=rows.join("");
-  // Landscape card rows: two-column grid, every value stays on one line.
-  const cardRow=(label,value,cls)=>`<div class="cf-row ${cls||""}"><span>${safe(label)}</span><strong>${value}</strong></div>`;
-  const cardRows=[];
-  if(isIdCard){
-    cardRows.push(cardRow("Full name", safe(record.fullName), "wide"));
-    cardRows.push(cardRow("ID card number", safe(id)));
-    cardRows.push(cardRow("Nationality", safe(record.nationality)));
-    cardRows.push(cardRow("Country of issue", safe(record.country)));
-    cardRows.push(cardRow("Sex", safe(record.sex)));
-    cardRows.push(cardRow("Date of birth", date(record.dob)));
-    cardRows.push(cardRow("Place of birth", safe(record.placeOfBirth)));
-    cardRows.push(cardRow("Date of issue", date(record.issueDate)));
-    cardRows.push(cardRow("Expiry date", date(record.expiry)));
-    cardRows.push(cardRow("Issuing authority", safe(record.issuingAuthority), "wide"));
-    if(hasAddress) cardRows.push(cardRow("Residential address", safe(record.address), "wide"));
-  } else {
-    cardRows.push(cardRow("Surname", safe(names.surname)));
-    cardRows.push(cardRow("Given names", safe(names.givenNames)));
-    cardRows.push(cardRow("Passport number", safe(id)));
-    cardRows.push(cardRow("Nationality", safe(record.nationality)));
-    cardRows.push(cardRow("Issuing country", safe(record.country)));
-    cardRows.push(cardRow("Sex", safe(record.sex)));
-    cardRows.push(cardRow("Date of birth", date(record.dob)));
-    cardRows.push(cardRow("Place of birth", safe(record.placeOfBirth)));
-    cardRows.push(cardRow("Date of issue", date(record.issueDate)));
-    cardRows.push(cardRow("Date of expiry", date(record.expiry)));
-    cardRows.push(cardRow("Issuing authority", safe(record.issuingAuthority), "wide"));
-    if(hasAddress) cardRows.push(cardRow(addressLabel, safe(record.address), "wide"));
-  }
-  const cardFieldsHtml=cardRows.join("");
   const lines=referenceLines(record, id, verifyRef, verificationUrl);
   const kicker=isIdCard ? "National ID Card record" : "Passport record";
   const typeCaption=isIdCard ? "National ID Card" : "Passport";
@@ -537,44 +698,10 @@ function downloadVerificationSummary(record){
         <div class="mrz" aria-label="Machine-readable reference line"><div>${safe(lines.line1)}</div><div>${safe(lines.line2)}</div></div>
       </div>
     </div></div>`;
-  const cardViewHtml=(wm,fr)=>`
-    <div class="watermark" aria-hidden="true">${wm}</div>
-    <div class="doc-frame" aria-hidden="true">${fr}</div>
-    <div class="card-content">
-      <header class="card-head">
-        <div class="card-brand">
-          <span class="mark">${brandMarkSvg(48)}</span>
-          <div><strong>PASS ID CHECKER</strong><span>Verification Record</span></div>
-        </div>
-        <div class="card-ref">
-          <div><span>Reference</span><strong>${safe(verifyRef)}</strong></div>
-          <div><span>Checked</span><strong>${safe(checkedDate)}</strong></div>
-        </div>
-      </header>
-      <div class="card-body">
-        <div class="card-photo">
-          <div class="photo">${photoHtml}</div>
-          <div class="photo-caption">${safe(typeCaption)}</div>
-        </div>
-        <div class="card-fields">${cardFieldsHtml}</div>
-        <aside class="card-side">
-          <img class="card-qr" src="${safe(qrUrl)}" alt="Verification QR code">
-          <div class="card-qr-title">Scan to verify</div>
-          <div class="card-status tone-${tone}">${safe(outcomeWord)}</div>
-        </aside>
-      </div>
-      <div class="card-foot">
-        <div class="card-sign">
-          <span class="sig-cap">Signature</span>
-          ${signatureHtml}
-          <div class="sig-role"><strong>Authorised Signatory</strong><span>Verification Officer · Pass ID Checker</span></div>
-        </div>
-        <div class="card-seal">${sealRosetteMarkup()}${sealSvg(tone, 124)}</div>
-      </div>
-      <div class="mrz card-mrz" aria-label="Machine-readable reference line"><div>${safe(lines.line1)}</div><div>${safe(lines.line2)}</div></div>
-    </div>`;
+  const cardViewHtml=(wm,fr)=>compactCardInnerHtml(record, wm, fr, { qrUrl });
   const cardHtml=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verification Record ${safe(verifyRef)} — Pass ID Checker</title><style>
   *{box-sizing:border-box}
+  .hidden{display:none!important}
   html,body{margin:0;padding:0}
   body{font-family:Inter,"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#10233d;background:#e9eef3}
   .toolbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 22px;background:#0b1728;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -674,7 +801,7 @@ function downloadVerificationSummary(record){
   .mrz{margin:7px 0 0;padding:6px 8px;border:1px solid rgba(11,95,104,.28);border-left:3px solid #0c5f6b;background:rgba(252,252,251,.94);border-radius:4px;font-family:"Courier New",Courier,monospace;font-size:7.5px;line-height:1.5;letter-spacing:.03em;color:#243b53;overflow-wrap:anywhere;font-weight:700;box-shadow:inset 0 0 0 1px #fff}
 
   /* Landscape compact card: credit-card proportions (85.6 x 54 mm), all inner sizes in container units */
-  .card-paper{position:relative;overflow:hidden;container-type:inline-size;background:#fff;color:#10233d;width:min(100%,780px);aspect-ratio:85.6/54;border:1px solid #c8d4df;border-radius:2mm;box-shadow:0 18px 50px rgba(11,23,40,.16)}
+  .card-paper{position:relative;overflow:hidden;container-type:inline-size;background:#fff;color:#10233d;width:min(100%,1040px);aspect-ratio:85.6/54;border:1px solid #c8d4df;border-radius:2mm;box-shadow:0 18px 50px rgba(11,23,40,.16)}
   .view-card .doc-frame{inset:1.7cqw;border:.22cqw solid rgba(11,95,104,.55);border-radius:.6cqw}
   .view-card .doc-frame:before{inset:.35cqw;border:.11cqw solid rgba(11,95,104,.32);border-radius:.4cqw}
   .view-card .frame-corner{width:6.6cqw;height:6.6cqw;opacity:.75}
@@ -736,9 +863,12 @@ function downloadVerificationSummary(record){
     body[data-view="a4"] .view-a4{display:block}
     body[data-view="card"] .view-card{display:block}
     .paper{width:210mm;height:min(297mm,100vh);min-height:0;box-shadow:none;margin:0}
-    .card-paper{width:85.6mm;height:53.98mm;aspect-ratio:auto;margin:0;border:0;border-radius:0;box-shadow:none}
+    body[data-view="card"]{width:auto!important;max-width:none!important}
+    .card-paper{width:190mm;height:119.86mm;aspect-ratio:auto;margin:12mm auto 0;border:0;border-radius:0;box-shadow:none}
+    .card-paper .watermark,.card-paper .watermark *,.card-paper .card-seal .seal-rosette-svg{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   }
   @media(max-width:760px){
+    .sheet{padding:12px 8px 34px}
     .paper{width:100%;height:auto;min-height:0;padding:22px 16px}
     .doc-fit{height:auto;overflow:visible}
     .doc-content{display:block;height:auto}
@@ -759,12 +889,13 @@ function downloadVerificationSummary(record){
     .pf-grid{grid-template-columns:1fr}
     .pf-row{grid-template-columns:30mm minmax(0,1fr)}
   }
-  </style><style id="page-size">@page{size:A4;margin:0}</style></head><body data-view="a4">
+  </style></head><body data-view="${view==="card"?"card":"a4"}">
   <header class="toolbar">
     <div class="toolbar-brand"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 41 14v20L24 44 7 34V14L24 4Z" fill="currentColor"/><path d="m17 24.5 5 5 9.5-10" stroke="#0b1728" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div>Pass ID Checker<span>Verification record</span></div></div>
     <div class="toolbar-actions">
       <button type="button" data-set-view="a4">Full page (A4)</button>
       <button type="button" data-set-view="card">Compact card</button>
+      <button type="button" class="primary hidden" id="downloadPngBtn">Download PNG</button>
       <button type="button" class="primary" onclick="window.print()">Print / Save as PDF</button>
     </div>
   </header>
@@ -801,20 +932,95 @@ function downloadVerificationSummary(record){
     function fitCardMrz(){
       document.querySelectorAll(".card-mrz > div").forEach(function(line){
         line.style.fontSize="";
-        var size=parseFloat(getComputedStyle(line).fontSize)||10, guard=0;
-        while(line.scrollWidth > line.clientWidth + 1 && guard < 24){ size-=0.35; line.style.fontSize=size+"px"; guard++; }
+        if(!line.clientWidth) return;
+        var cqw=1.42, guard=0;
+        while(line.scrollWidth > line.clientWidth + 1 && guard < 24){ cqw-=0.04; if(cqw < 0.6) break; line.style.fontSize=cqw.toFixed(2)+"cqw"; guard++; }
       });
     }
     function setView(view){
+      view = view === "card" ? "card" : "a4";
       document.body.setAttribute("data-view",view);
-      var pageSize=document.getElementById("page-size");
-      if(pageSize) pageSize.textContent=view==="card" ? "@page{size:85.6mm 54mm;margin:0}" : "@page{size:A4;margin:0}";
       document.querySelectorAll("[data-set-view]").forEach(function(button){
         button.classList.toggle("active",button.getAttribute("data-set-view")===view);
       });
+      var pngButton=document.getElementById("downloadPngBtn");
+      if(pngButton) pngButton.classList.toggle("hidden", view !== "card");
       fitPage();
       fitCardMrz();
     }
+    function collectCss(){
+      var css="";
+      Array.prototype.forEach.call(document.styleSheets,function(sheet){
+        try { Array.prototype.forEach.call(sheet.cssRules,function(rule){ css += rule.cssText + "\\n"; }); } catch(error){}
+      });
+      return css;
+    }
+    function toDataUrl(url){
+      if(!url) return Promise.resolve("");
+      if(/^data:/i.test(url)) return Promise.resolve(url);
+      return fetch(url).then(function(response){ return response.ok ? response.blob() : null; }).then(function(blob){
+        if(!blob) return url;
+        return new Promise(function(resolve){ var reader=new FileReader(); reader.onload=function(){ resolve(String(reader.result||"")); }; reader.onerror=function(){ resolve(url); }; reader.readAsDataURL(blob); });
+      }).catch(function(){ return url; });
+    }
+    function exportCardPng(){
+      var card=document.querySelector(".view-card .card-paper");
+      if(!card) return Promise.reject(new Error("No card"));
+      var W=856, H=540, SCALE=2, UNIT=W/100;
+      var clone=card.cloneNode(true);
+      Array.prototype.forEach.call(clone.querySelectorAll("[id]"),function(node){ node.removeAttribute("id"); });
+      Array.prototype.forEach.call(clone.querySelectorAll("[style]"),function(node){
+        var style=node.getAttribute("style");
+        if(style && style.indexOf("cqw") !== -1) node.setAttribute("style", style.replace(/([0-9.]+)cqw/g,function(match,value){ return (parseFloat(value)*UNIT).toFixed(3)+"px"; }));
+      });
+      var images=Array.prototype.slice.call(clone.querySelectorAll("img"));
+      return Promise.all(images.map(function(image){ return toDataUrl(image.getAttribute("src")||"").then(function(dataUrl){ if(dataUrl) image.setAttribute("src",dataUrl); }); })).then(function(){
+        var css=collectCss().replace(/([0-9.]+)cqw/g,function(match,value){ return (parseFloat(value)*UNIT).toFixed(3)+"px"; });
+        var extraCss="html,body{margin:0;padding:0;background:#fff}" +
+          ".png-host{display:block!important;width:"+W+"px;height:"+H+"px;margin:0;padding:0;overflow:hidden;background:#fff}" +
+          ".png-host .card-paper{width:"+W+"px!important;height:"+H+"px!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}";
+        var host=document.createElement("div");
+        host.setAttribute("style","width:"+W+"px;height:"+H+"px;margin:0;padding:0;overflow:hidden;background:#fff");
+        var styleElement=document.createElement("style");
+        styleElement.textContent=css+"\\n"+extraCss;
+        var wrap=document.createElement("div");
+        wrap.className="view view-card png-host";
+        wrap.setAttribute("style","width:"+W+"px;height:"+H+"px;margin:0;padding:0");
+        wrap.appendChild(styleElement); wrap.appendChild(clone); host.appendChild(wrap);
+        var xhtml=new XMLSerializer().serializeToString(host);
+        var svg="<svg xmlns='http://www.w3.org/2000/svg' width='"+(W*SCALE)+"' height='"+(H*SCALE)+"' viewBox='0 0 "+W+" "+H+"'><foreignObject x='0' y='0' width='"+W+"' height='"+H+"'>"+xhtml+"</foreignObject></svg>";
+        var svgUrl="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+        return new Promise(function(resolve,reject){
+          var image=new Image();
+          image.onload=function(){
+            try {
+              var canvas=document.createElement("canvas");
+              canvas.width=W*SCALE; canvas.height=H*SCALE;
+              var context=canvas.getContext("2d");
+              context.fillStyle="#fff"; context.fillRect(0,0,canvas.width,canvas.height);
+              context.drawImage(image,0,0,canvas.width,canvas.height);
+              canvas.toBlob(function(blob){
+                if(!blob){ reject(new Error("PNG export failed")); return; }
+                var url=URL.createObjectURL(blob);
+                var link=document.createElement("a");
+                link.href=url; link.download="verification-card-${id||"record"}.png";
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(function(){ URL.revokeObjectURL(url); },2000);
+                resolve();
+              },"image/png");
+            } catch(error){ reject(error); }
+          };
+          image.onerror=function(){ reject(new Error("Card image failed")); };
+          image.src=svgUrl;
+        });
+      });
+    }
+    var pngButton=document.getElementById("downloadPngBtn");
+    if(pngButton) pngButton.addEventListener("click",function(){
+      var original=pngButton.textContent;
+      pngButton.disabled=true; pngButton.textContent="Preparing PNG\u2026";
+      exportCardPng().catch(function(error){ console.error(error); window.alert("Could not create the PNG image. Please try again."); }).then(function(){ pngButton.disabled=false; pngButton.textContent=original; });
+    });
     document.querySelectorAll("[data-set-view]").forEach(function(button){
       button.addEventListener("click",function(){setView(button.getAttribute("data-set-view"));});
     });
@@ -829,7 +1035,7 @@ function downloadVerificationSummary(record){
     var paper=document.querySelector(".view-a4 .paper");
     if(paper && "ResizeObserver" in window) new ResizeObserver(fitPage).observe(paper);
     var requested=new URLSearchParams(window.location.search).get("view");
-    setView(requested==="card" ? "card" : "a4");
+    setView(requested || document.body.getAttribute("data-view"));
     window.addEventListener("load",function(){fitPage();fitCardMrz();});
     if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){fitPage();fitCardMrz();});
   })();
@@ -1134,4 +1340,15 @@ async function loadAdmin(){
 renderAdminActions();
 if(isAdminPage || isAdminDashboard) loadAdmin(); else loadClient();
 
-if(els.downloadVerificationBtn){ els.downloadVerificationBtn.addEventListener("click",()=>{ const id=normalizeId(els.resultCheckedId?.textContent||""); const record=records.find(r=>normalizeId(r.idNumber)===id); if(record) downloadVerificationSummary(record); else fetchRecord(id).then(downloadVerificationSummary).catch(()=>{}); }); }
+if(els.downloadVerificationBtn){ els.downloadVerificationBtn.addEventListener("click",()=>{ const id=normalizeId(els.resultCheckedId?.textContent||""); const record=records.find(r=>normalizeId(r.idNumber)===id); if(record) downloadVerificationSummary(record, resultView); else fetchRecord(id).then(r=>downloadVerificationSummary(r, resultView)).catch(()=>{}); }); }
+els.resultViewA4?.addEventListener("click",()=>setResultView("a4"));
+els.resultViewCard?.addEventListener("click",()=>setResultView("card"));
+els.downloadPngBtn?.addEventListener("click",async ()=>{
+  if(!els.resultCardPaper) return;
+  const id=normalizeId(els.resultCheckedId?.textContent||"")||"record";
+  const original=els.downloadPngBtn.textContent;
+  els.downloadPngBtn.disabled=true; els.downloadPngBtn.textContent="Preparing PNG\u2026";
+  try { await exportCardPng(els.resultCardPaper, `verification-card-${id}.png`); }
+  catch(error){ console.error(error); window.alert("Could not create the PNG image. Please try again."); }
+  finally { els.downloadPngBtn.disabled=false; els.downloadPngBtn.textContent=original; }
+});

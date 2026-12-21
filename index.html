@@ -66,7 +66,15 @@
       <div class="panel result-panel">
         <div class="panel-head">
           <div><span class="section-label">Verification record</span><h2>Document verification result</h2></div>
-          <div class="result-actions"><span class="secure-label">Record lookup</span><button class="btn btn-secondary btn-download hidden" id="downloadVerificationBtn" type="button">Download / print record</button></div>
+          <div class="result-actions">
+            <span class="secure-label">Record lookup</span>
+            <div class="result-view-switch hidden" id="resultViewSwitch" role="group" aria-label="Record view">
+              <button class="btn btn-secondary active" id="resultViewA4" type="button" aria-pressed="true">Full page</button>
+              <button class="btn btn-secondary" id="resultViewCard" type="button" aria-pressed="false">Compact card</button>
+            </div>
+            <button class="btn btn-secondary btn-download hidden" id="downloadPngBtn" type="button">Download PNG</button>
+            <button class="btn btn-secondary btn-download hidden" id="downloadVerificationBtn" type="button">Download / print record</button>
+          </div>
         </div>
 
         <div class="result-empty" id="emptyState">
@@ -79,8 +87,8 @@
           <span class="empty-disclaimer">Pass ID Checker checks only the records held in its own database. It is not a government or passport authority.</span>
         </div>
 
-        <div class="result-body hidden" id="resultBody">
-          <article class="doc doc-live is-passport" id="resultRecordDoc">
+        <div class="result-body hidden" id="resultBody" data-view="a4">
+          <article class="doc doc-live is-passport view-a4" id="resultRecordDoc">
             <div class="doc-watermark" aria-hidden="true"></div>
             <div class="doc-frame" aria-hidden="true"></div>
             <div class="doc-fit"><div class="doc-content">
@@ -180,6 +188,7 @@
             </div>
             </div></div>
           </article>
+          <div class="view-card"><div class="card-paper is-passport" id="resultCardPaper"></div></div>
         </div>
       </div>
 
@@ -203,6 +212,6 @@
     <span>Pass ID Checker · Verification record</span>
     <span>For verification reference only · Not a government document</span>
   </footer>
-  <script src="/client.js?v=20261221-fitcard" defer></script>
+  <script src="/client.js?v=20261221-bigcard" defer></script>
 </body>
 </html>
